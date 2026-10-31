@@ -1,159 +1,224 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Banknote, Brain, Building2, ExternalLink, MapPin, Monitor, Trash2 } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Trash2 } from 'lucide-react';
+import { Page } from '../components/Layout.jsx';
+import { Button, ErrorNote, IconButton, Input, Panel, PanelHeader, Skeleton, Textarea, cx } from '../components/ui.jsx';
+import { StatusDot, StatusMenu } from '../components/Status.jsx';
+import { MatchRing } from '../components/Match.jsx';
+import CompanyMark from '../components/CompanyMark.jsx';
+import Modal from '../components/Modal.jsx';
 import { useApi } from '../hooks/useApi.js';
+import { useToast } from '../components/Toast.jsx';
 import { api } from '../api/client.js';
-import { StatusSelect } from './Jobs.jsx';
-import { Button, Card, CardHeader, ErrorNote, MatchBadge, Spinner, StatusBadge, inputClass } from '../components/ui.jsx';
+import { matchTier, nextAction } from '../lib/constants.js';
 import { formatDate, timeAgo } from '../lib/format.js';
+
+const SOURCES = { manual: 'Added manually', jsearch: 'Job Discovery' };
 
 export default function JobDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const toast = useToast();
   const { data: job, error, reload } = useApi(`/jobs/${id}`);
   const [notes, setNotes] = useState('');
-  const [saveState, setSaveState] = useState('');
-  const [actionError, setActionError] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     if (job) setNotes(job.notes || '');
   }, [job]);
 
-  if (error) return <ErrorNote message={error} />;
-  if (!job)
-    return (
-      <div className="grid place-items-center py-24">
-        <Spinner />
-      </div>
-    );
-
-  async function update(body) {
-    setActionError('');
+  async function update(body, message) {
     try {
-      await api(`/jobs/${job.id}`, { method: 'PATCH', body });
+      await api(`/jobs/${id}`, { method: 'PATCH', body });
       await reload();
-      return true;
+      if (message) toast({ title: message, tone: 'success' });
     } catch (e) {
-      setActionError(e.message);
-      return false;
+      toast({ title: 'Update failed', description: e.message, tone: 'error' });
     }
   }
 
-  async function saveNotes() {
-    setSaveState('Saving…');
-    setSaveState((await update({ notes })) ? 'Saved' : '');
-  }
-
   async function remove() {
-    if (!confirm(`Delete "${job.title}" at ${job.company}? This cannot be undone.`)) return;
-    await api(`/jobs/${job.id}`, { method: 'DELETE' });
+    await api(`/jobs/${id}`, { method: 'DELETE' });
+    toast({ title: 'Role deleted', description: `${job.title} · ${job.company}` });
     navigate('/jobs');
   }
 
-  const meta = [
-    { icon: Building2, value: job.company },
-    { icon: MapPin, value: job.location },
-    { icon: Monitor, value: job.work_mode },
-    { icon: Banknote, value: job.salary },
-  ].filter((m) => m.value);
+  const back = (
+    <Link to="/jobs" className="inline-flex items-center gap-1.5 text-fg-3 transition-colors hover:text-fg">
+      <ArrowLeft className="size-3.5" /> Applications
+    </Link>
+  );
+
+  if (error)
+    return (
+      <Page title={back}>
+        <ErrorNote message={error} />
+      </Page>
+    );
+
+  if (!job)
+    return (
+      <Page title={back}>
+        <Skeleton className="mb-3 h-8 w-96" />
+        <Skeleton className="mb-8 h-4 w-64" />
+        <div className="grid gap-4 lg:grid-cols-3">
+          <Skeleton className="h-96 rounded-lg lg:col-span-2" />
+          <Skeleton className="h-96 rounded-lg" />
+        </div>
+      </Page>
+    );
+
+  const next = nextAction(job);
+  const tier = matchTier(job.score);
+  const meta = [job.location, job.work_mode !== job.location && job.work_mode, job.salary].filter(Boolean);
 
   return (
-    <>
-      <Link to="/jobs" className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-white">
-        <ArrowLeft className="size-4" /> Back to tracker
-      </Link>
-
-      <header className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-white">{job.title}</h1>
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
-            {meta.map(({ icon: Icon, value }) => (
-              <span key={value} className="inline-flex items-center gap-1.5">
-                <Icon className="size-4" /> {value}
-              </span>
-            ))}
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusSelect value={job.status} onChange={(status) => update({ status })} />
+    <Page
+      title={back}
+      actions={
+        <>
           {job.url && (
             <a href={job.url} target="_blank" rel="noreferrer">
-              <Button variant="secondary" icon={ExternalLink}>
+              <Button size="sm" icon={ExternalLink}>
                 Open posting
               </Button>
             </a>
           )}
-          <Button variant="danger" icon={Trash2} onClick={remove} aria-label="Delete job" />
+          <IconButton icon={Trash2} label="Delete role" onClick={() => setConfirmDelete(true)} className="hover:text-danger" />
+        </>
+      }
+    >
+      <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-start">
+        <CompanyMark name={job.company} size="lg" />
+        <div className="min-w-0 flex-1">
+          <div className="text-[13px] text-fg-2">{job.company}</div>
+          <h2 className="mt-0.5 text-2xl font-semibold tracking-[-0.02em] text-fg">{job.title}</h2>
+          {meta.length > 0 && <div className="mt-2 text-[13px] text-fg-3">{meta.join('  ·  ')}</div>}
+        </div>
+        <div className="flex items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2">
+          <MatchRing score={job.score} size={40} />
+          <div className="pr-1 leading-tight">
+            <div className="text-xs text-fg-3">Match</div>
+            <div className="text-[13px] font-medium text-fg">{tier ? tier.label : 'Not scored'}</div>
+          </div>
         </div>
       </header>
 
-      <div className="mb-4">
-        <ErrorNote message={actionError} />
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <Card>
-            <CardHeader title="AI match analysis" action={<MatchBadge score={job.score} showLabel />} />
-            <div className="flex items-start gap-3 p-5 text-sm text-muted">
-              <Brain className="mt-0.5 size-5 shrink-0 text-accent" />
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="space-y-4 lg:col-span-2">
+          <Panel>
+            <PanelHeader title="Match analysis" description="Scored against your master profile" />
+            <div className="p-4 text-[13px] leading-relaxed">
               {job.match ? (
-                <p>{job.match.summary}</p>
+                <p className="text-fg-2">{job.match.summary}</p>
               ) : (
-                <p>Not analysed yet. AI scoring against your master profile is connected in Stage 7.</p>
+                <p className="text-fg-3">
+                  Not analysed yet. The AI matching stage reads this description, compares it with your profile and explains the score, the gaps and
+                  whether to apply.
+                </p>
               )}
             </div>
-          </Card>
+          </Panel>
 
-          <Card>
-            <CardHeader title="Job description" />
-            <div className="p-5">
+          <Panel>
+            <PanelHeader title="Job description" />
+            <div className="p-4">
               {job.description ? (
-                <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-300">{job.description}</p>
+                <div className="max-w-[68ch] whitespace-pre-wrap text-[13px] leading-[1.7] text-fg-2">{job.description}</div>
               ) : (
-                <p className="text-sm text-muted">No description saved. Paste it in so the AI can score this job properly.</p>
+                <p className="text-[13px] text-fg-3">No description saved. Paste the posting into the role so it can be scored.</p>
               )}
             </div>
-          </Card>
+          </Panel>
         </div>
 
-        <div className="space-y-6">
-          <Card>
-            <CardHeader title="Notes" subtitle="Recruiter contacts, interview dates, follow-ups" />
-            <div className="space-y-3 p-5">
-              <textarea
-                className={`${inputClass} min-h-32`}
-                value={notes}
-                onChange={(e) => {
-                  setNotes(e.target.value);
-                  setSaveState('');
-                }}
-              />
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted">{saveState}</span>
-                <Button variant="secondary" onClick={saveNotes} disabled={notes === (job.notes || '')}>
+        <div className="space-y-4">
+          <Panel>
+            <PanelHeader title="Details" />
+            <dl className="divide-y divide-line text-[13px]">
+              <Row label="Status">
+                <StatusMenu value={job.status} align="end" onChange={(status) => update({ status }, `Moved to ${status}`)} />
+              </Row>
+              <Row label="Next action">
+                <span className={cx(next.tone === 'warning' ? 'text-warning' : next.tone === 'success' ? 'text-success' : 'text-fg-2')}>{next.label}</span>
+              </Row>
+              {job.status === 'Interview' && (
+                <Row label="Interview">
+                  <Input
+                    type="datetime-local"
+                    className="h-7 w-[188px] text-xs"
+                    defaultValue={job.interview_at || ''}
+                    onBlur={(e) => e.target.value !== (job.interview_at || '') && update({ interview_at: e.target.value }, 'Interview date saved')}
+                  />
+                </Row>
+              )}
+              <Row label="Applied">{job.applied_at ? formatDate(job.applied_at) : <span className="text-fg-4">—</span>}</Row>
+              <Row label="Added">{formatDate(job.created_at)}</Row>
+              {job.posted_at && <Row label="Posted">{formatDate(job.posted_at)}</Row>}
+              {job.experience && <Row label="Experience">{job.experience}</Row>}
+              <Row label="Source">{SOURCES[job.source] || job.source}</Row>
+            </dl>
+          </Panel>
+
+          <Panel>
+            <PanelHeader title="Notes" description="Contacts, dates, follow-ups" />
+            <div className="space-y-2.5 p-3">
+              <Textarea className="min-h-28" placeholder="Add a note…" value={notes} onChange={(e) => setNotes(e.target.value)} />
+              <div className="flex justify-end">
+                <Button size="sm" disabled={notes === (job.notes || '')} onClick={() => update({ notes }, 'Notes saved')}>
                   Save notes
                 </Button>
               </div>
             </div>
-          </Card>
+          </Panel>
 
-          <Card>
-            <CardHeader title="Status history" subtitle={`Added ${formatDate(job.created_at)}`} />
-            <ol className="space-y-4 p-5">
+          <Panel>
+            <PanelHeader title="History" />
+            <ol className="relative space-y-4 p-4 before:absolute before:top-6 before:bottom-6 before:left-[19px] before:w-px before:bg-line-strong">
               {job.history.map((h) => (
-                <li key={h.id} className="flex items-start justify-between gap-3">
-                  <div>
-                    <StatusBadge status={h.to_status} />
-                    {h.note && <p className="mt-1 text-xs text-muted">{h.note}</p>}
+                <li key={h.id} className="relative flex items-start gap-3">
+                  <span className="relative z-10 mt-1 grid size-2 place-items-center ring-4 ring-surface">
+                    <StatusDot status={h.to_status} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[13px] text-fg">{h.to_status}</div>
+                    {h.note && <div className="text-xs text-fg-3">{h.note}</div>}
                   </div>
-                  <span className="whitespace-nowrap text-xs text-muted">{timeAgo(h.created_at)}</span>
+                  <span className="tabular shrink-0 font-mono text-[11px] text-fg-4">{timeAgo(h.created_at)}</span>
                 </li>
               ))}
             </ol>
-          </Card>
+          </Panel>
         </div>
       </div>
-    </>
+
+      {confirmDelete && (
+        <Modal
+          title="Delete this role?"
+          description={`${job.title} at ${job.company}, its notes and history will be removed. This can't be undone.`}
+          onClose={() => setConfirmDelete(false)}
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setConfirmDelete(false)}>
+                Cancel
+              </Button>
+              <Button className="bg-danger text-white hover:bg-danger/90" onClick={remove}>
+                Delete role
+              </Button>
+            </>
+          }
+        />
+      )}
+    </Page>
+  );
+}
+
+function Row({ label, children }) {
+  return (
+    <div className="flex min-h-10 items-center justify-between gap-3 px-4 py-1.5">
+      <dt className="text-fg-3">{label}</dt>
+      {/* no overflow clipping here: the status dropdown renders inside this cell */}
+      <dd className="min-w-0 text-right text-fg-2">{children}</dd>
+    </div>
   );
 }

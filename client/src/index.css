@@ -1,22 +1,129 @@
 @import "tailwindcss";
 
+/* ---------------------------------------------------------------
+   Design tokens
+   Neutral graphite base; violet is reserved for primary actions,
+   active states and selection - never decoration.
+   --------------------------------------------------------------- */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --color-bg: #0b0d12;
-  --color-panel: #12151c;
-  --color-panel-2: #181c25;
-  --color-line: #232836;
-  --color-muted: #8a93a6;
-  --color-accent: #7c6cff;
-  --color-accent-2: #22d3ee;
+  --font-sans: "Geist", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  --color-canvas: #09090b;
+  --color-sidebar: #0c0c0e;
+  --color-surface: #111113;
+  --color-raised: #18181b;
+  --color-line: #1f1f23;
+  --color-line-strong: #2b2b31;
+
+  --color-fg: #ededef;
+  --color-fg-2: #a1a1aa;
+  --color-fg-3: #71717a;
+  --color-fg-4: #52525b;
+
+  --color-accent: #8b7cf6;
+  --color-accent-fg: #c4bcfb;
+  --color-success: #3fa37a;
+  --color-warning: #d4a24c;
+  --color-danger: #d2605a;
+  --color-info: #6b8fd6;
+
+  /* Chart series - validated for CVD separation on the dark surface */
+  --color-series-1: #2a9f93;
+  --color-series-2: #8b7cf6;
+
+  --animate-enter: enter 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-fade: fade 160ms ease-out both;
+  --animate-toast: toast 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+
+  @keyframes enter {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes fade {
+    from { opacity: 0; transform: translateY(-2px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes toast {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes shimmer {
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 0.8; }
+  }
 }
 
-html,
-body,
-#root {
-  height: 100%;
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-canvas text-fg font-sans antialiased;
+    font-feature-settings: "ss01", "cv11";
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-accent) 35%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--color-accent) 70%, transparent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  /* Quiet scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+
+  input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.7);
+  }
 }
 
-body {
-  @apply bg-bg text-slate-200 font-sans antialiased;
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* Resume Studio: print only the document */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  body {
+    background: #fff !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .print-doc,
+  .print-doc * {
+    visibility: visible;
+  }
+  .print-doc {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 210mm;
+    box-shadow: none !important;
+    border: 0 !important;
+    transform: none !important;
+  }
 }

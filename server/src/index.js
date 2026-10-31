@@ -5,6 +5,7 @@ import healthRouter from './routes/health.js';
 import jobsRouter from './routes/jobs.js';
 import statsRouter from './routes/stats.js';
 import profileRouter from './routes/profile.js';
+import discoverRouter from './routes/discover.js';
 
 const app = express();
 
@@ -15,6 +16,7 @@ app.use('/api/health', healthRouter);
 app.use('/api/jobs', jobsRouter);
 app.use('/api/stats', statsRouter);
 app.use('/api/profile', profileRouter);
+app.use('/api/discover', discoverRouter);
 
 app.use((err, _req, res, _next) => {
   console.error(err);

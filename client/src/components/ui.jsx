@@ -1,125 +1,195 @@
-import { X } from 'lucide-react';
-import { STATUS_STYLES, matchCategory } from '../lib/constants.js';
+import { forwardRef } from 'react';
+import { Loader2 } from 'lucide-react';
 
-export function Card({ className = '', children }) {
-  return <section className={`rounded-2xl border border-line bg-panel ${className}`}>{children}</section>;
-}
+const cx = (...c) => c.filter(Boolean).join(' ');
+export { cx };
 
-export function CardHeader({ title, subtitle, action }) {
+/* ---------- Buttons ---------- */
+
+const VARIANTS = {
+  primary: 'bg-accent text-white hover:bg-[#9a8cf8] active:bg-[#7d6ef0] shadow-[inset_0_1px_0_rgb(255_255_255/0.15)]',
+  secondary: 'bg-raised text-fg border border-line-strong hover:bg-[#1e1e22] hover:border-[#36363d]',
+  ghost: 'text-fg-2 hover:text-fg hover:bg-raised',
+  danger: 'text-danger hover:bg-danger/10',
+};
+const SIZES = {
+  sm: 'h-7 px-2.5 text-xs gap-1.5',
+  md: 'h-8 px-3 text-[13px] gap-2',
+  lg: 'h-10 px-4 text-sm gap-2',
+};
+
+export const Button = forwardRef(function Button(
+  { variant = 'secondary', size = 'md', icon: Icon, loading, className, children, ...props },
+  ref,
+) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
-      <div>
-        <h2 className="text-sm font-semibold text-slate-100">{title}</h2>
-        {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
-      </div>
-      {action}
-    </div>
+    <button
+      ref={ref}
+      className={cx(
+        'inline-flex shrink-0 select-none items-center justify-center rounded-md font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40',
+        VARIANTS[variant],
+        SIZES[size],
+        className,
+      )}
+      {...props}
+    >
+      {loading ? <Loader2 className="size-3.5 animate-spin" /> : Icon && <Icon className="size-3.5 shrink-0" strokeWidth={2} />}
+      {children}
+    </button>
+  );
+});
+
+export function IconButton({ icon: Icon, label, className, ...props }) {
+  return (
+    <Tooltip label={label}>
+      <button
+        aria-label={label}
+        className={cx('grid size-8 place-items-center rounded-md text-fg-3 transition-colors hover:bg-raised hover:text-fg', className)}
+        {...props}
+      >
+        <Icon className="size-4" strokeWidth={1.75} />
+      </button>
+    </Tooltip>
   );
 }
 
-export function PageHeader({ title, subtitle, actions }) {
+/* ---------- Surfaces ---------- */
+
+export function Panel({ className, children, ...props }) {
   return (
-    <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-white">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+    <section className={cx('rounded-lg border border-line bg-surface', className)} {...props}>
+      {children}
+    </section>
+  );
+}
+
+export function PanelHeader({ title, description, action, className }) {
+  return (
+    <header className={cx('flex min-h-11 items-center justify-between gap-3 border-b border-line px-4 py-2.5', className)}>
+      <div className="min-w-0">
+        <h2 className="text-[13px] font-medium text-fg">{title}</h2>
+        {description && <p className="truncate text-xs text-fg-3">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {action}
     </header>
   );
 }
 
-const BUTTON_VARIANTS = {
-  primary: 'bg-accent text-white hover:bg-accent/90 shadow-lg shadow-accent/20',
-  secondary: 'border border-line bg-panel-2 text-slate-200 hover:bg-line/60',
-  ghost: 'text-muted hover:bg-panel-2 hover:text-slate-200',
-  danger: 'border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20',
-};
-
-export function Button({ variant = 'primary', className = '', icon: Icon, children, ...props }) {
-  return (
-    <button
-      className={`inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${BUTTON_VARIANTS[variant]} ${className}`}
-      {...props}
-    >
-      {Icon && <Icon className="size-4" />}
-      {children}
-    </button>
-  );
+export function Eyebrow({ children, className }) {
+  return <div className={cx('font-mono text-[11px] uppercase tracking-[0.08em] text-fg-3', className)}>{children}</div>;
 }
 
-export function StatusBadge({ status }) {
-  const style = STATUS_STYLES[status]?.badge ?? STATUS_STYLES.Discovered.badge;
-  return (
-    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${style}`}>
-      {status}
-    </span>
-  );
-}
-
-export function MatchBadge({ score, showLabel = false }) {
-  const category = matchCategory(score);
-  if (!category) return <span className="text-xs text-muted">Not scored</span>;
-  return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${category.style}`}>
-      {score}%{showLabel && <span className="font-medium opacity-80">· {category.label}</span>}
-    </span>
-  );
-}
+/* ---------- Forms ---------- */
 
 export const inputClass =
-  'w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-slate-200 placeholder:text-slate-500 outline-none transition focus:border-accent/60 focus:ring-2 focus:ring-accent/20';
+  'h-8 rounded-md border border-line-strong bg-canvas px-2.5 text-[13px] text-fg placeholder:text-fg-4 outline-none transition-[border-color,box-shadow] duration-150 hover:border-[#36363d] focus:border-accent/60 focus:ring-3 focus:ring-accent/15';
 
-export function Field({ label, children, hint }) {
+// Full width unless the caller sets its own width.
+const widthOf = (className = '') => (/(^|\s)([a-z]+:)?w-/.test(className) ? '' : 'w-full');
+
+export const Input = forwardRef(function Input({ className, ...props }, ref) {
+  return <input ref={ref} className={cx(inputClass, widthOf(className), className)} {...props} />;
+});
+
+export function Textarea({ className, ...props }) {
+  return <textarea className={cx(inputClass, 'h-auto w-full py-2 leading-relaxed', className)} {...props} />;
+}
+
+export function Select({ className, children, ...props }) {
+  return (
+    <select className={cx(inputClass, widthOf(className), 'cursor-pointer pr-7', className)} {...props}>
+      {children}
+    </select>
+  );
+}
+
+export function Field({ label, hint, children }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-medium text-slate-300">{label}</span>
+      <span className="mb-1.5 block text-xs font-medium text-fg-2">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
+      {hint && <span className="mt-1.5 block text-xs text-fg-3">{hint}</span>}
     </label>
   );
 }
 
-export function Modal({ title, onClose, children, footer }) {
+/* Segmented control - for small, mutually exclusive sets */
+export function Segmented({ value, onChange, options, size = 'md', className }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
-      <div
-        className="flex max-h-[92vh] w-full max-w-2xl flex-col rounded-t-2xl border border-line bg-panel shadow-2xl sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <h2 className="font-semibold text-white">{title}</h2>
-          <button onClick={onClose} className="rounded-md p-1 text-muted hover:bg-panel-2 hover:text-white" aria-label="Close">
-            <X className="size-5" />
+    <div role="radiogroup" className={cx('inline-flex rounded-md border border-line-strong bg-canvas p-0.5', className)}>
+      {options.map((opt) => {
+        const o = typeof opt === 'string' ? { value: opt, label: opt } : opt;
+        const active = o.value === value;
+        return (
+          <button
+            key={o.value}
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange(o.value)}
+            className={cx(
+              'inline-flex items-center gap-1.5 rounded-[5px] font-medium transition-colors duration-150',
+              size === 'sm' ? 'h-6 px-2 text-xs' : 'h-7 px-2.5 text-[13px]',
+              active ? 'bg-raised text-fg shadow-[0_0_0_1px_var(--color-line-strong)]' : 'text-fg-3 hover:text-fg-2',
+            )}
+          >
+            {o.icon && <o.icon className="size-3.5" />}
+            {o.label}
           </button>
-        </div>
-        <div className="overflow-y-auto px-5 py-5">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-4">{footer}</div>}
-      </div>
+        );
+      })}
     </div>
   );
 }
 
-export function EmptyState({ icon: Icon, title, text, action }) {
+/* ---------- Feedback ---------- */
+
+export function Skeleton({ className }) {
+  return <div className={cx('animate-shimmer rounded bg-raised', className)} />;
+}
+
+export function Tooltip({ label, side = 'top', children, className }) {
+  if (!label) return children;
   return (
-    <div className="flex flex-col items-center px-6 py-14 text-center">
-      {Icon && (
-        <div className="mb-4 grid size-12 place-items-center rounded-xl bg-accent/10 text-accent ring-1 ring-accent/20">
-          <Icon className="size-6" />
-        </div>
-      )}
-      <h3 className="font-medium text-slate-100">{title}</h3>
-      {text && <p className="mt-1 max-w-sm text-sm text-muted">{text}</p>}
-      {action && <div className="mt-5">{action}</div>}
+    <span className={cx('group/tip relative inline-flex', className)}>
+      {children}
+      <span
+        role="tooltip"
+        className={cx(
+          'pointer-events-none absolute left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-md border border-line-strong bg-[#1c1c20] px-2 py-1 text-[11px] font-medium text-fg opacity-0 shadow-lg shadow-black/40 transition-opacity delay-0 duration-150 group-hover/tip:opacity-100 group-hover/tip:delay-300 group-focus-within/tip:opacity-100',
+          side === 'top' ? 'bottom-full mb-1.5' : 'top-full mt-1.5',
+        )}
+      >
+        {label}
+      </span>
+    </span>
+  );
+}
+
+export function Kbd({ children }) {
+  return (
+    <kbd className="inline-grid h-5 min-w-5 place-items-center rounded border border-line-strong bg-raised px-1 font-mono text-[10px] text-fg-3">
+      {children}
+    </kbd>
+  );
+}
+
+export function ErrorNote({ message, className }) {
+  if (!message) return null;
+  return (
+    <div className={cx('flex items-start gap-2 rounded-md border border-danger/25 bg-danger/[0.06] px-3 py-2 text-[13px] text-[#e48b85]', className)}>
+      <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-danger" />
+      {message}
     </div>
   );
 }
 
-export function ErrorNote({ message }) {
-  if (!message) return null;
-  return <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">{message}</div>;
-}
-
-export function Spinner() {
-  return <div className="size-5 animate-spin rounded-full border-2 border-line border-t-accent" />;
+/* Compact, text-led empty state. No illustrations. */
+export function Empty({ title, description, action, className }) {
+  return (
+    <div className={cx('flex flex-col items-start gap-1 px-4 py-8', className)}>
+      <p className="text-[13px] font-medium text-fg-2">{title}</p>
+      {description && <p className="max-w-md text-[13px] leading-relaxed text-fg-3">{description}</p>}
+      {action && <div className="mt-3">{action}</div>}
+    </div>
+  );
 }

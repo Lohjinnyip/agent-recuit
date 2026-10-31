@@ -12,3 +12,7 @@ export function loadProfile() {
   }
   return JSON.parse(fs.readFileSync(PROFILE_PATH, 'utf8'));
 }
+
+export function profileUpdatedAt() {
+  return fs.existsSync(PROFILE_PATH) ? fs.statSync(PROFILE_PATH).mtime.toISOString() : null;
+}

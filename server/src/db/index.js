@@ -64,3 +64,13 @@ db.exec(`
     created_at    TEXT NOT NULL DEFAULT (datetime('now'))
   );
 `);
+
+// Lightweight migrations for columns added after the first release.
+function addColumn(table, column, type) {
+  const exists = db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column);
+  if (!exists) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+}
+
+addColumn('jobs', 'interview_at', 'TEXT');   // local datetime of the next interview
+addColumn('jobs', 'posted_at', 'TEXT');      // when the employer posted it (discovered jobs)
+addColumn('jobs', 'experience', 'TEXT');     // e.g. "No experience required", "2+ years"

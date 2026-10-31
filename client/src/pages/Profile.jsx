@@ -1,6 +1,9 @@
-import { ExternalLink, GraduationCap, Languages, Lock, Mail, MapPin, Phone } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowUpRight, Lock } from 'lucide-react';
+import { Page } from '../components/Layout.jsx';
+import { Button, ErrorNote, Eyebrow, Skeleton } from '../components/ui.jsx';
 import { useApi } from '../hooks/useApi.js';
-import { Card, CardHeader, ErrorNote, PageHeader, Spinner } from '../components/ui.jsx';
+import { initials, timeAgo } from '../lib/format.js';
 
 const SKILL_GROUPS = {
   aiAssistedDevelopment: 'AI-assisted development',
@@ -8,148 +11,160 @@ const SKILL_GROUPS = {
   designAnd3D: 'Design & 3D',
   tools: 'Tools',
 };
+const ROLE_TIERS = { primary: 'Primary', secondary: 'Secondary', lowPriorityForNow: 'Not yet' };
 
-const formatMonth = (value) =>
-  /^\d{4}-\d{2}$/.test(value) ? new Date(`${value}-01`).toLocaleDateString('en-MY', { month: 'short', year: 'numeric' }) : value;
+const month = (v) => (/^\d{4}-\d{2}$/.test(v) ? new Date(`${v}-01`).toLocaleDateString('en-MY', { month: 'short', year: 'numeric' }) : v);
+const host = (url) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 
 export default function Profile() {
   const { data: p, error } = useApi('/profile');
 
-  if (error) return <ErrorNote message={error} />;
-  if (!p)
-    return (
-      <div className="grid place-items-center py-24">
-        <Spinner />
-      </div>
-    );
-
   return (
-    <>
-      <PageHeader title="My Profile" subtitle="Your master resume — the only source the AI is allowed to draw from." />
-
-      <div className="mb-6 flex items-start gap-3 rounded-xl border border-accent/25 bg-accent/5 px-4 py-3 text-sm text-slate-300">
-        <Lock className="mt-0.5 size-4 shrink-0 text-accent" />
-        <p>
-          Read-only. Tailored resumes are generated as separate copies and never change this profile. To correct anything, edit{' '}
-          <code className="rounded bg-panel-2 px-1.5 py-0.5 text-xs">server/data/profile.json</code> and refresh.
-        </p>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <Card className="p-6">
-            <h2 className="text-xl font-semibold text-white">{p.name}</h2>
-            <p className="text-sm text-accent">{p.headline}</p>
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
-              <span className="inline-flex items-center gap-1.5"><MapPin className="size-4" />{p.location}</span>
-              <span className="inline-flex items-center gap-1.5"><Mail className="size-4" />{p.email}</span>
-              <span className="inline-flex items-center gap-1.5"><Phone className="size-4" />{p.phone}</span>
+    <Page
+      title="My Profile"
+      width="max-w-[960px]"
+      actions={
+        <Link to="/resume">
+          <Button size="sm">View as resume</Button>
+        </Link>
+      }
+    >
+      <ErrorNote message={error} />
+      {!p ? (
+        <div className="space-y-4">
+          <Skeleton className="h-28 w-full rounded-lg" />
+          <Skeleton className="h-64 w-full rounded-lg" />
+        </div>
+      ) : (
+        <>
+          <header className="flex flex-col gap-6 pb-8 sm:flex-row sm:items-center">
+            <span className="grid size-16 shrink-0 place-items-center rounded-full border border-line-strong bg-raised text-lg font-medium text-fg-2">
+              {initials(p.name)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[28px] font-semibold tracking-[-0.02em] text-fg">{p.name}</h2>
+              <p className="text-[14px] text-fg-2">{p.headline}</p>
+              <p className="mt-1.5 text-[13px] text-fg-3">{[p.location, p.email, p.phone].join('  ·  ')}</p>
             </div>
-            <p className="mt-4 text-sm leading-relaxed text-slate-300">{p.summary}</p>
-            <div className="mt-4 flex flex-wrap gap-2">
+          </header>
+
+          <div className="mb-2 flex items-start gap-2.5 rounded-md border border-line bg-surface px-3.5 py-2.5 text-xs leading-relaxed text-fg-3">
+            <Lock className="mt-0.5 size-3.5 shrink-0" />
+            <span>
+              Read-only source of truth{p._updatedAt && <> · edited {timeAgo(p._updatedAt)}</>}. The AI may only reword what is here. Edit{' '}
+              <code className="font-mono text-fg-2">server/data/profile.json</code> to change it.
+            </span>
+          </div>
+
+          <Section title="Summary">
+            <p className="max-w-[68ch] text-[14px] leading-[1.7] text-fg-2">{p.summary}</p>
+            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
               {Object.entries(p.links).map(([name, url]) => (
-                <a key={name} href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md border border-line bg-panel-2 px-2.5 py-1 text-xs capitalize text-slate-300 hover:border-accent/40 hover:text-white">
-                  {name} <ExternalLink className="size-3" />
+                <a key={name} href={url} target="_blank" rel="noreferrer" className="group inline-flex items-center gap-1 text-[13px] text-fg-2 transition-colors hover:text-fg">
+                  {host(url)}
+                  <ArrowUpRight className="size-3 text-fg-4 transition-colors group-hover:text-fg-2" />
                 </a>
               ))}
             </div>
-          </Card>
+          </Section>
 
-          <Card>
-            <CardHeader title="Projects" subtitle={`${p.projects.length} projects — used as evidence in tailored resumes`} />
-            <div className="grid gap-px bg-line sm:grid-cols-2">
+          <Section title="Skills" description="Worded to match what you can show in an interview.">
+            <dl className="space-y-4">
+              {Object.entries(p.skills).map(([group, items]) => (
+                <div key={group} className="grid gap-1.5 sm:grid-cols-[170px_1fr] sm:gap-4">
+                  <dt className="text-[13px] text-fg-3">{SKILL_GROUPS[group] || group}</dt>
+                  <dd className="text-[13px] leading-relaxed text-fg-2">{items.join(', ')}</dd>
+                </div>
+              ))}
+            </dl>
+          </Section>
+
+          <Section title="Projects" description={`${p.projects.length} projects used as evidence.`}>
+            <ul className="divide-y divide-line border-y border-line">
               {p.projects.map((proj) => (
-                <a key={proj.name} href={proj.url} target="_blank" rel="noreferrer" className="group bg-panel p-5 transition hover:bg-panel-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-sm font-medium text-slate-100 group-hover:text-white">{proj.name}</h3>
-                    <ExternalLink className="size-3.5 shrink-0 text-muted group-hover:text-accent" />
-                  </div>
-                  <p className="mt-0.5 text-xs text-accent">{proj.type}</p>
-                  <p className="mt-2 text-xs leading-relaxed text-muted">{proj.description}</p>
-                  <div className="mt-3 flex flex-wrap gap-1">
-                    {proj.tech.map((t) => (
-                      <span key={t} className="rounded bg-panel-2 px-1.5 py-0.5 text-[11px] text-slate-400 ring-1 ring-line">{t}</span>
-                    ))}
-                  </div>
-                </a>
-              ))}
-            </div>
-          </Card>
-
-          <Card>
-            <CardHeader title="Experience" />
-            <ol className="divide-y divide-line">
-              {p.experience.map((job) => (
-                <li key={`${job.company}-${job.start}`} className="p-5">
-                  <div className="flex flex-col justify-between gap-1 sm:flex-row">
-                    <div>
-                      <h3 className="text-sm font-medium text-slate-100">{job.role}</h3>
-                      <p className="text-sm text-muted">{job.company}</p>
+                <li key={proj.name}>
+                  <a href={proj.url} target="_blank" rel="noreferrer" className="group grid gap-1 py-3.5 sm:grid-cols-[1fr_auto] sm:gap-6">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[13px] font-medium text-fg">{proj.name}</span>
+                        <span className="text-xs text-fg-4">{proj.type}</span>
+                      </div>
+                      <p className="mt-1 max-w-[64ch] text-[13px] leading-relaxed text-fg-3">{proj.description}</p>
+                      <p className="mt-1.5 font-mono text-[11px] text-fg-4">{proj.tech.join(' · ')}</p>
                     </div>
-                    <span className="text-xs text-muted">{formatMonth(job.start)} – {formatMonth(job.end)}</span>
+                    <span className="inline-flex items-start gap-1 text-xs text-fg-3 transition-colors group-hover:text-fg">
+                      {host(proj.url).split('/')[0]}
+                      <ArrowUpRight className="size-3" />
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Section>
+
+          <Section title="Experience">
+            <ol className="space-y-5">
+              {p.experience.map((job) => (
+                <li key={`${job.company}-${job.start}`} className="grid gap-1 sm:grid-cols-[1fr_auto] sm:gap-6">
+                  <div>
+                    <div className="text-[13px] text-fg">
+                      <span className="font-medium">{job.role}</span> <span className="text-fg-3">· {job.company}</span>
+                    </div>
+                    <ul className="mt-1.5 space-y-1 text-[13px] leading-relaxed text-fg-3">
+                      {job.bullets.map((b) => (
+                        <li key={b} className="flex gap-2">
+                          <span className="mt-2 size-1 shrink-0 rounded-full bg-fg-4" />
+                          {b}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                  <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed text-slate-400">
-                    {job.bullets.map((b) => <li key={b}>{b}</li>)}
-                  </ul>
+                  <span className="tabular font-mono text-[11px] text-fg-4 sm:text-right">
+                    {month(job.start)} – {month(job.end)}
+                  </span>
                 </li>
               ))}
             </ol>
-          </Card>
-        </div>
+          </Section>
 
-        <div className="space-y-6">
-          <Card>
-            <CardHeader title="Skills" subtitle="Worded honestly to match interview reality" />
-            <div className="space-y-4 p-5">
-              {Object.entries(p.skills).map(([group, items]) => (
-                <div key={group}>
-                  <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-muted">{SKILL_GROUPS[group] || group}</h3>
-                  <div className="flex flex-wrap gap-1.5">
-                    {items.map((s) => (
-                      <span key={s} className="rounded-md bg-panel-2 px-2 py-1 text-xs text-slate-300 ring-1 ring-line">{s}</span>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Card>
-
-          <Card>
-            <CardHeader title="Target roles" />
-            <div className="space-y-4 p-5 text-sm">
+          <Section title="Target roles">
+            <dl className="space-y-4">
               {Object.entries(p.careerNotes.targetRoles).map(([tier, roles]) => (
-                <div key={tier}>
-                  <h3 className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted">
-                    {{ primary: 'Primary', secondary: 'Secondary', lowPriorityForNow: 'Low priority for now' }[tier] || tier}
-                  </h3>
-                  <ul className="space-y-1 text-slate-300">
-                    {roles.map((r) => <li key={r}>{r}</li>)}
-                  </ul>
+                <div key={tier} className="grid gap-1.5 sm:grid-cols-[170px_1fr] sm:gap-4">
+                  <dt className="text-[13px] text-fg-3">{ROLE_TIERS[tier] || tier}</dt>
+                  <dd className="text-[13px] leading-relaxed text-fg-2">{roles.join(', ')}</dd>
                 </div>
               ))}
-            </div>
-          </Card>
+            </dl>
+          </Section>
 
-          <Card>
-            <CardHeader title="Education & languages" />
-            <div className="space-y-4 p-5 text-sm">
+          <Section title="Education & languages">
+            <ul className="space-y-2 text-[13px]">
               {p.education.map((e) => (
-                <div key={e.degree} className="flex gap-3">
-                  <GraduationCap className="mt-0.5 size-4 shrink-0 text-accent" />
-                  <div>
-                    <div className="text-slate-200">{e.degree}</div>
-                    <div className="text-xs text-muted">{e.school} · {formatMonth(e.end)}</div>
-                  </div>
-                </div>
+                <li key={e.degree} className="flex justify-between gap-6">
+                  <span className="text-fg-2">
+                    {e.degree} <span className="text-fg-3">· {e.school}</span>
+                  </span>
+                  <span className="tabular font-mono text-[11px] text-fg-4">{month(e.end)}</span>
+                </li>
               ))}
-              <div className="flex gap-3">
-                <Languages className="mt-0.5 size-4 shrink-0 text-accent" />
-                <div className="text-slate-300">{p.languages.join(', ')}</div>
-              </div>
-            </div>
-          </Card>
-        </div>
+              <li className="pt-2 text-fg-2">{p.languages.join(', ')}</li>
+            </ul>
+          </Section>
+        </>
+      )}
+    </Page>
+  );
+}
+
+function Section({ title, description, children }) {
+  return (
+    <section className="grid gap-4 border-t border-line py-8 first-of-type:border-t-0 md:grid-cols-[200px_1fr] md:gap-10">
+      <div>
+        <Eyebrow>{title}</Eyebrow>
+        {description && <p className="mt-2 text-xs leading-relaxed text-fg-4">{description}</p>}
       </div>
-    </>
+      <div className="min-w-0">{children}</div>
+    </section>
   );
 }

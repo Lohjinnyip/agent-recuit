@@ -3,10 +3,11 @@ import { db, STATUSES } from '../db/index.js';
 
 const router = Router();
 
-const EDITABLE = ['company', 'title', 'location', 'work_mode', 'salary', 'url', 'description', 'notes'];
+const EDITABLE = ['company', 'title', 'location', 'work_mode', 'salary', 'url', 'description', 'notes', 'interview_at'];
 
 const SELECT_JOBS = `
-  SELECT j.*, m.score, m.category
+  SELECT j.*, m.score, m.category,
+    (SELECT MIN(h.created_at) FROM status_history h WHERE h.job_id = j.id AND h.to_status = 'Applied') AS applied_at
   FROM jobs j LEFT JOIN matches m ON m.job_id = j.id`;
 
 function httpError(status, message) {
@@ -35,8 +36,8 @@ router.post('/', (req, res) => {
   }
   const values = Object.fromEntries(EDITABLE.map((k) => [k, body[k]?.toString().trim() || null]));
   const { lastInsertRowid } = db.prepare(`
-    INSERT INTO jobs (source, company, title, location, work_mode, salary, url, description, notes)
-    VALUES ('manual', $company, $title, $location, $work_mode, $salary, $url, $description, $notes)
+    INSERT INTO jobs (source, company, title, location, work_mode, salary, url, description, notes, interview_at)
+    VALUES ('manual', $company, $title, $location, $work_mode, $salary, $url, $description, $notes, $interview_at)
   `).run(values);
   logStatus(lastInsertRowid, null, 'Discovered', 'Added manually');
   res.status(201).json(findJob(lastInsertRowid));
