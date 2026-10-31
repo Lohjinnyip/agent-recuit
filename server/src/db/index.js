@@ -8,10 +8,14 @@ if (!process.env.DATABASE_URL) {
   throw new Error('DATABASE_URL is missing. Add your Supabase pooler connection string to server/.env.');
 }
 
+// Seconds before an unused connection is closed. Short on Vercel, where api/index.js keeps the
+// instance awake this long after each request so connections close before it is frozen.
+export const DB_IDLE_TIMEOUT = process.env.VERCEL ? 3 : 20;
+
 export const sql = postgres(process.env.DATABASE_URL, {
   prepare: false, // harmless in session mode; keeps us compatible with any pooler
   max: Number(process.env.DB_POOL_MAX) || 3, // few connections per instance; single-user app
-  idle_timeout: 20,
+  idle_timeout: DB_IDLE_TIMEOUT,
   connect_timeout: 15,
   ssl: 'require',
   transform: { undefined: null },
