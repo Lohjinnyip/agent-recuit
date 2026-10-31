@@ -11,6 +11,10 @@ const router = Router();
 const MIN_DESCRIPTION = 80;
 const BATCH_LIMIT = 10;
 const ADVISOR_HISTORY = 20;
+const BATCH_SPACING_MS = 8_000;
+const RATE_LIMIT_WAIT_MS = 60_000;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function jobForAI(id) {
   const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(Number(id));
@@ -57,10 +61,21 @@ router.post('/match-unscored', async (_req, res) => {
     ORDER BY j.created_at DESC LIMIT ?`).all(MIN_DESCRIPTION, BATCH_LIMIT);
 
   const scored = [];
-  for (const job of jobs) {
-    // Stop the batch on account-level errors; they would fail every remaining job too.
-    const { score } = await scoreJob(job, profile);
-    scored.push({ id: job.id, score });
+  for (const [i, job] of jobs.entries()) {
+    if (i > 0) await sleep(BATCH_SPACING_MS); // stay under free-tier requests-per-minute limits
+    let analysis;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        analysis = await scoreJob(job, profile);
+        break;
+      } catch (err) {
+        // Wait out a per-minute limit once; any other error stops the batch, since it
+        // would fail every remaining job too. Jobs scored so far are already saved.
+        if (err.code !== 'RATE_LIMIT' || attempt >= 1) throw err;
+        await sleep(RATE_LIMIT_WAIT_MS);
+      }
+    }
+    scored.push({ id: job.id, score: analysis.score });
   }
   res.json({ scored: scored.length, results: scored });
 });

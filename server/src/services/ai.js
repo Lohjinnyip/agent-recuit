@@ -5,6 +5,7 @@ import { config, hasAI } from '../config.js';
 // which provider it talks to (Google Gemini by default).
 let client;
 const { ai } = config;
+const MODELS = [ai.model, ...ai.fallbackModels.filter((m) => m !== ai.model)];
 
 export function httpError(status, message, code) {
   return Object.assign(new Error(message), { status, code });
@@ -12,12 +13,29 @@ export function httpError(status, message, code) {
 
 function getClient() {
   if (!hasAI()) throw httpError(503, `${ai.label} is not configured. Add ${ai.keyName} to server/.env.`, 'NO_AI');
-  client ??= new OpenAI({ apiKey: ai.apiKey, baseURL: ai.baseURL });
+  client ??= new OpenAI({ apiKey: ai.apiKey, baseURL: ai.baseURL, maxRetries: 1 });
   return client;
 }
 
 // Gemini 3 models think before answering; a low effort keeps scoring fast and within free-tier limits.
 const extraParams = () => (ai.provider === 'gemini' ? { reasoning_effort: 'low' } : {});
+
+const isOverloaded = (err) => err.status === 503 || /high demand|overloaded|UNAVAILABLE/i.test(err.message || '');
+
+/** Run a request against each model in turn, moving on only when a model is overloaded. */
+async function withFallback(request) {
+  let lastError;
+  for (const model of MODELS) {
+    try {
+      return { result: await request(model), model };
+    } catch (err) {
+      lastError = err;
+      if (!isOverloaded(err)) break;
+      console.warn(`[ai] ${model} is overloaded, trying the next model`);
+    }
+  }
+  throw lastError;
+}
 
 // Turn provider errors into messages a user can act on.
 function friendly(err) {
@@ -28,6 +46,9 @@ function friendly(err) {
   }
   if (err.status === 429) {
     return httpError(429, `${ai.label} rate limit reached (free tiers allow a limited number of requests per minute and per day). Wait a minute and try again.`, 'RATE_LIMIT');
+  }
+  if (isOverloaded(err)) {
+    return httpError(503, `${ai.label} models are busy right now (high demand on Google's side). Try again in a few minutes.`, 'OVERLOADED');
   }
   if (err.status === 401 || err.status === 403 || /API[_ ]KEY[_ ]INVALID|api key not valid/i.test(msg)) {
     return httpError(401, `${ai.label} rejected the API key. Check ${ai.keyName} in server/.env.`, 'BAD_KEY');
@@ -46,16 +67,18 @@ function parseJson(text) {
 /** Ask for JSON that must match `schema` (structured outputs). */
 export async function structured({ name, schema, system, user, temperature = 0.2 }) {
   try {
-    const res = await getClient().chat.completions.create({
-      model: ai.model,
-      temperature,
-      messages: [
-        { role: 'system', content: system },
-        { role: 'user', content: user },
-      ],
-      response_format: { type: 'json_schema', json_schema: { name, strict: true, schema } },
-      ...extraParams(),
-    });
+    const { result: res } = await withFallback((model) =>
+      getClient().chat.completions.create({
+        model,
+        temperature,
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: user },
+        ],
+        response_format: { type: 'json_schema', json_schema: { name, strict: true, schema } },
+        ...extraParams(),
+      }),
+    );
     const message = res.choices[0].message;
     if (message.refusal) throw httpError(422, `The model declined: ${message.refusal}`, 'REFUSED');
     if (!message.content) throw httpError(502, `${ai.label} returned an empty response. Try again.`, 'AI_ERROR');
@@ -70,7 +93,9 @@ export async function structured({ name, schema, system, user, temperature = 0.2
 export async function* streamChat(messages, { temperature = 0.4 } = {}) {
   let stream;
   try {
-    stream = await getClient().chat.completions.create({ model: ai.model, temperature, messages, stream: true, ...extraParams() });
+    ({ result: stream } = await withFallback((model) =>
+      getClient().chat.completions.create({ model, temperature, messages, stream: true, ...extraParams() }),
+    ));
   } catch (err) {
     throw friendly(err);
   }
@@ -83,8 +108,10 @@ export async function* streamChat(messages, { temperature = 0.4 } = {}) {
 /** Smallest possible request, used by Settings to verify the key and model. */
 export async function ping() {
   try {
-    await getClient().chat.completions.create({ model: ai.model, messages: [{ role: 'user', content: 'Reply with OK.' }], ...extraParams() });
-    return { ok: true, provider: ai.label, model: ai.model };
+    const { model } = await withFallback((m) =>
+      getClient().chat.completions.create({ model: m, messages: [{ role: 'user', content: 'Reply with OK.' }], ...extraParams() }),
+    );
+    return { ok: true, provider: ai.label, model };
   } catch (err) {
     throw friendly(err);
   }

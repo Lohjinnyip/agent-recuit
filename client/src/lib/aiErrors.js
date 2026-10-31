@@ -1,5 +1,6 @@
 // Map API error codes from the AI routes to short, actionable toasts.
 const TITLES = {
+  OVERLOADED: 'AI models are busy',
   NO_CREDITS: 'AI account has no quota left',
   NO_AI: 'AI is not connected',
   BAD_KEY: 'AI provider rejected the API key',

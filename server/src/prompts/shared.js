@@ -11,7 +11,9 @@ Non-negotiable rules:
 /** Compact candidate profile for prompts (drops internal notes). */
 export function profileContext(profile) {
   const { _note, _updatedAt, ...rest } = profile;
-  return JSON.stringify(rest, null, 1);
+  // Without today's date, models miscount tenure for roles ending in "Present".
+  const today = new Date().toISOString().slice(0, 10);
+  return `(Today's date: ${today}. Compute durations from start dates to this date.)\n${JSON.stringify(rest, null, 1)}`;
 }
 
 export function jobContext(job) {

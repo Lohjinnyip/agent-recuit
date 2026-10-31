@@ -11,7 +11,9 @@ const AI_PROVIDERS = {
     label: 'Google Gemini',
     apiKey: process.env.GEMINI_API_KEY || '',
     keyName: 'GEMINI_API_KEY',
-    model: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
+    model: process.env.GEMINI_MODEL || 'gemini-3.6-flash',
+    // Tried in order when the main model is overloaded (HTTP 503 "high demand").
+    fallbackModels: (process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.5-flash,gemini-3.5-flash-lite').split(',').map((m) => m.trim()).filter(Boolean),
     baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai/',
   },
   openai: {
@@ -19,6 +21,7 @@ const AI_PROVIDERS = {
     apiKey: process.env.OPENAI_API_KEY || '',
     keyName: 'OPENAI_API_KEY',
     model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+    fallbackModels: [],
     baseURL: undefined,
   },
 };
