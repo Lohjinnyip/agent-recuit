@@ -95,7 +95,7 @@ export async function searchJobs({ query, location: where, mode, experience: lev
       headers: { 'x-rapidapi-key': config.rapidApiKey, 'x-rapidapi-host': HOST },
       signal: AbortSignal.timeout(30000),
     });
-    recordRapidApiQuota('jsearch', res.headers);
+    recordRapidApiQuota('jsearch', res.headers).catch(() => {});
     if (!res.ok) {
       const detail =
         res.status === 429 ? 'Monthly JSearch quota reached (free plan: 200 searches/month).'

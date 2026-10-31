@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { db, STATUSES } from '../db/index.js';
+import { sql, STATUSES, TIME_ZONE } from '../db/index.js';
 import { config, hasAI, hasJobSearch } from '../config.js';
 
 const router = Router();
@@ -9,48 +9,39 @@ const PENDING = ['Ready to Apply', 'Pending Approval'];
 const ACTIVITY_DAYS = 30;
 const FOLLOW_UP_AFTER_DAYS = 10;
 
-// A job counts as "applied" if it ever reached Applied, or sits in a post-application status.
-const APPLIED_JOBS = `
-  SELECT id FROM jobs WHERE status IN ('Applied', 'Interview', 'No Response')
-  UNION SELECT job_id FROM status_history WHERE to_status IN ('Applied', 'Interview')`;
-const INTERVIEW_JOBS = `
-  SELECT id FROM jobs WHERE status = 'Interview'
-  UNION SELECT job_id FROM status_history WHERE to_status = 'Interview'`;
+const n = async (query) => (await query)[0].n;
+const localDay = (date) => date.toLocaleDateString('en-CA', { timeZone: TIME_ZONE }); // YYYY-MM-DD
 
-const count = (sql, ...args) => db.prepare(sql).get(...args).n;
-
-function activitySeries() {
-  const added = new Map(
-    db.prepare(`
-      SELECT date(created_at, 'localtime') AS d, COUNT(*) AS n FROM jobs
-      WHERE created_at >= datetime('now', ?) GROUP BY d`).all(`-${ACTIVITY_DAYS} days`).map((r) => [r.d, r.n]),
-  );
-  const applied = new Map(
-    db.prepare(`
-      SELECT date(created_at, 'localtime') AS d, COUNT(DISTINCT job_id) AS n FROM status_history
-      WHERE to_status = 'Applied' AND created_at >= datetime('now', ?) GROUP BY d`).all(`-${ACTIVITY_DAYS} days`).map((r) => [r.d, r.n]),
-  );
+async function activitySeries() {
+  const since = sql`now() - make_interval(days => ${ACTIVITY_DAYS})`;
+  const [added, applied] = await Promise.all([
+    sql`SELECT to_char((created_at AT TIME ZONE ${TIME_ZONE})::date, 'YYYY-MM-DD') AS d, COUNT(*)::int AS n
+        FROM jobs WHERE created_at >= ${since} GROUP BY 1`,
+    sql`SELECT to_char((created_at AT TIME ZONE ${TIME_ZONE})::date, 'YYYY-MM-DD') AS d, COUNT(DISTINCT job_id)::int AS n
+        FROM status_history WHERE to_status = 'Applied' AND created_at >= ${since} GROUP BY 1`,
+  ]);
+  const addedBy = new Map(added.map((r) => [r.d, r.n]));
+  const appliedBy = new Map(applied.map((r) => [r.d, r.n]));
   const days = [];
   for (let i = ACTIVITY_DAYS - 1; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    const key = d.toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
-    days.push({ date: key, added: added.get(key) || 0, applied: applied.get(key) || 0 });
+    const key = localDay(new Date(Date.now() - i * 86_400_000));
+    days.push({ date: key, added: addedBy.get(key) || 0, applied: appliedBy.get(key) || 0 });
   }
   return days;
 }
 
 // Plain rules over the tracker data - not AI output.
-function signals(totals) {
-  const list = [];
-  const noDescription = count("SELECT COUNT(*) AS n FROM jobs WHERE description IS NULL OR description = ''");
-  const staleApplied = count(`
-    SELECT COUNT(*) AS n FROM jobs j WHERE j.status = 'Applied' AND
-      (SELECT MIN(created_at) FROM status_history h WHERE h.job_id = j.id AND h.to_status = 'Applied') <= datetime('now', ?)`,
-    `-${FOLLOW_UP_AFTER_DAYS} days`);
-  const undatedInterviews = count("SELECT COUNT(*) AS n FROM jobs WHERE status = 'Interview' AND interview_at IS NULL");
-  const awaitingApproval = count("SELECT COUNT(*) AS n FROM jobs WHERE status = 'Pending Approval'");
+async function signals(totals) {
+  const [noDescription, staleApplied, undatedInterviews, awaitingApproval] = await Promise.all([
+    n(sql`SELECT COUNT(*)::int AS n FROM jobs WHERE description IS NULL OR description = ''`),
+    n(sql`SELECT COUNT(*)::int AS n FROM jobs j WHERE j.status = 'Applied' AND
+            (SELECT MIN(created_at) FROM status_history h WHERE h.job_id = j.id AND h.to_status = 'Applied')
+            <= now() - make_interval(days => ${FOLLOW_UP_AFTER_DAYS})`),
+    n(sql`SELECT COUNT(*)::int AS n FROM jobs WHERE status = 'Interview' AND interview_at IS NULL`),
+    n(sql`SELECT COUNT(*)::int AS n FROM jobs WHERE status = 'Pending Approval'`),
+  ]);
 
+  const list = [];
   if (awaitingApproval)
     list.push({ tone: 'warning', title: `${awaitingApproval} awaiting your approval`, detail: 'Nothing is submitted until you approve it.', href: '/jobs?status=Pending%20Approval' });
   if (staleApplied)
@@ -61,18 +52,43 @@ function signals(totals) {
     list.push({ tone: 'neutral', title: `${noDescription} job${noDescription > 1 ? 's' : ''} without a description`, detail: 'Paste the full posting so the AI can score the match.', href: '/jobs' });
   if (totals.scored >= 3 && totals.averageMatch < 60)
     list.push({ tone: 'neutral', title: `Average match is ${totals.averageMatch}%`, detail: 'Your tracked roles lean above your current level. Mix in agency and creative-tech roles.', href: '/profile' });
-
   return list;
 }
 
-router.get('/', (_req, res) => {
-  const byStatus = Object.fromEntries(STATUSES.map((s) => [s, 0]));
-  for (const row of db.prepare('SELECT status, COUNT(*) AS n FROM jobs GROUP BY status').all()) {
-    byStatus[row.status] = row.n;
-  }
-  const sum = (list) => list.reduce((acc, s) => acc + byStatus[s], 0);
+router.get('/', async (_req, res) => {
+  const week = sql`now() - interval '7 days'`;
+  const nowLocal = new Date().toLocaleString('sv-SE', { timeZone: TIME_ZONE }).replace(' ', 'T').slice(0, 16); // YYYY-MM-DDTHH:MM
 
-  const scores = db.prepare('SELECT ROUND(AVG(score)) AS avg, SUM(score >= 85) AS excellent, COUNT(*) AS scored FROM matches').get();
+  const [statusRows, [scores], weekCounts, funnelCounts, topMatches, recentJobs, upcomingInterviews, activity] = await Promise.all([
+    sql`SELECT status, COUNT(*)::int AS n FROM jobs GROUP BY status`,
+    sql`SELECT ROUND(AVG(score))::int AS avg, COUNT(*) FILTER (WHERE score >= 85)::int AS excellent, COUNT(*)::int AS scored FROM matches`,
+    sql`SELECT
+          (SELECT COUNT(*) FROM jobs WHERE created_at >= ${week})::int AS added,
+          (SELECT COUNT(DISTINCT job_id) FROM status_history WHERE to_status = 'Applied' AND created_at >= ${week})::int AS applied,
+          (SELECT COUNT(DISTINCT job_id) FROM status_history WHERE to_status = 'Interview' AND created_at >= ${week})::int AS interviews,
+          (SELECT COUNT(DISTINCT job_id) FROM status_history WHERE to_status = 'Shortlisted' AND created_at >= ${week})::int AS shortlisted`,
+    // A job counts as "applied" if it ever reached Applied, or sits in a post-application status.
+    sql`SELECT
+          (SELECT COUNT(*) FROM (SELECT id FROM jobs WHERE status IN ('Applied', 'Interview', 'No Response')
+                                 UNION SELECT job_id FROM status_history WHERE to_status IN ('Applied', 'Interview')) a)::int AS applied,
+          (SELECT COUNT(*) FROM (SELECT id FROM jobs WHERE status = 'Interview'
+                                 UNION SELECT job_id FROM status_history WHERE to_status = 'Interview') i)::int AS interviews`,
+    sql`SELECT j.id, j.company, j.title, j.location, j.status, m.score
+        FROM jobs j JOIN matches m ON m.job_id = j.id
+        WHERE j.status NOT IN ('Applied', 'Interview', 'Rejected', 'No Response')
+        ORDER BY m.score DESC LIMIT 5`,
+    sql`SELECT j.id, j.company, j.title, j.location, j.work_mode, j.salary, j.status, j.created_at, m.score
+        FROM jobs j LEFT JOIN matches m ON m.job_id = j.id
+        ORDER BY j.created_at DESC, j.id DESC LIMIT 6`,
+    sql`SELECT id, company, title, interview_at FROM jobs
+        WHERE status = 'Interview' AND (interview_at IS NULL OR interview_at >= ${nowLocal})
+        ORDER BY interview_at IS NULL, interview_at LIMIT 5`,
+    activitySeries(),
+  ]);
+
+  const byStatus = Object.fromEntries(STATUSES.map((s) => [s, 0]));
+  for (const row of statusRows) byStatus[row.status] = row.n;
+  const sum = (list) => list.reduce((acc, s) => acc + byStatus[s], 0);
 
   const totals = {
     discovered: sum(STATUSES),
@@ -86,45 +102,16 @@ router.get('/', (_req, res) => {
     scored: scores.scored,
   };
 
-  const week = {
-    added: count("SELECT COUNT(*) AS n FROM jobs WHERE created_at >= datetime('now', '-7 days')"),
-    applied: count("SELECT COUNT(DISTINCT job_id) AS n FROM status_history WHERE to_status = 'Applied' AND created_at >= datetime('now', '-7 days')"),
-    interviews: count("SELECT COUNT(DISTINCT job_id) AS n FROM status_history WHERE to_status = 'Interview' AND created_at >= datetime('now', '-7 days')"),
-    shortlisted: count("SELECT COUNT(DISTINCT job_id) AS n FROM status_history WHERE to_status = 'Shortlisted' AND created_at >= datetime('now', '-7 days')"),
-  };
-
-  const funnel = {
-    tracked: totals.discovered,
-    applied: count(`SELECT COUNT(*) AS n FROM (${APPLIED_JOBS})`),
-    interviews: count(`SELECT COUNT(*) AS n FROM (${INTERVIEW_JOBS})`),
-  };
-
-  const topMatches = db.prepare(`
-    SELECT j.id, j.company, j.title, j.location, j.status, m.score
-    FROM jobs j JOIN matches m ON m.job_id = j.id
-    WHERE j.status NOT IN ('Applied', 'Interview', 'Rejected', 'No Response')
-    ORDER BY m.score DESC LIMIT 5`).all();
-
-  const recentJobs = db.prepare(`
-    SELECT j.id, j.company, j.title, j.location, j.work_mode, j.salary, j.status, j.created_at, m.score
-    FROM jobs j LEFT JOIN matches m ON m.job_id = j.id
-    ORDER BY j.created_at DESC, j.id DESC LIMIT 6`).all();
-
-  const upcomingInterviews = db.prepare(`
-    SELECT id, company, title, interview_at FROM jobs
-    WHERE status = 'Interview' AND (interview_at IS NULL OR interview_at >= strftime('%Y-%m-%dT%H:%M', 'now', 'localtime'))
-    ORDER BY interview_at IS NULL, interview_at LIMIT 5`).all();
-
   res.json({
     totals,
-    week,
-    funnel,
+    week: weekCounts[0],
+    funnel: { tracked: totals.discovered, ...funnelCounts[0] },
     byStatus,
-    activity: activitySeries(),
+    activity,
     topMatches,
     recentJobs,
     upcomingInterviews,
-    signals: signals(totals),
+    signals: await signals(totals),
     setup: { ai: hasAI(), aiProvider: config.ai.label, jobSearch: hasJobSearch() },
   });
 });

@@ -1,15 +1,15 @@
 import { Router } from 'express';
-import { db } from '../db/index.js';
+import { sql } from '../db/index.js';
 import { config, hasAI, hasJobSearch } from '../config.js';
-import { MAX_TO_SCORE, QUERIES, engineAvailable, isHunting, latestRun, startHunt } from '../services/hunt.js';
+import { MAX_TO_SCORE, QUERIES, engineAvailable, isRunning, latestRun, startHunt } from '../services/hunt.js';
 import { hasJobspy } from '../services/jobspy.js';
 import { aiRequestsToday, getQuota } from '../services/usage.js';
 import { nextQuotaReset } from '../services/ai.js';
 
 const router = Router();
 
-function usage() {
-  const q = getQuota('jsearch');
+async function usage() {
+  const [q, usedToday] = await Promise.all([getQuota('jsearch'), aiRequestsToday()]);
   return {
     jobspy: { available: hasJobspy() },
     jsearch: {
@@ -20,24 +20,35 @@ function usage() {
       perHunt: QUERIES.length,
       huntsLeft: q ? Math.floor(q.remaining / QUERIES.length) : null,
     },
-    ai: { configured: hasAI(), provider: config.ai.label, usedToday: aiRequestsToday(), perHunt: MAX_TO_SCORE, resetAt: nextQuotaReset().toISOString() },
+    ai: { configured: hasAI(), provider: config.ai.label, usedToday, perHunt: MAX_TO_SCORE, resetAt: nextQuotaReset().toISOString() },
   };
 }
 
-router.get('/', (_req, res) => {
-  const run = latestRun();
-  const added = run?.added_ids?.length
-    ? db.prepare(`
-        SELECT j.id, j.company, j.title, j.location, j.url, m.score
-        FROM jobs j LEFT JOIN matches m ON m.job_id = j.id
-        WHERE j.id IN (${run.added_ids.map(() => '?').join(',')})
-        ORDER BY m.score DESC NULLS LAST, j.id`).all(...run.added_ids)
-    : [];
-  res.json({ source: engineAvailable(), running: isHunting(), daily: process.env.HUNT_DAILY === 'true', run, added, usage: usage() });
+router.get('/', async (_req, res) => {
+  const run = await latestRun();
+  const ids = run?.added_ids ?? [];
+  const [added, limits] = await Promise.all([
+    ids.length
+      ? sql`
+          SELECT j.id, j.company, j.title, j.location, j.url, m.score
+          FROM jobs j LEFT JOIN matches m ON m.job_id = j.id
+          WHERE j.id IN ${sql(ids)}
+          ORDER BY m.score DESC NULLS LAST, j.id`
+      : [],
+    usage(),
+  ]);
+  res.json({
+    source: engineAvailable(),
+    running: isRunning(run),
+    daily: process.env.HUNT_DAILY === 'true' || !!process.env.VERCEL,
+    run,
+    added,
+    usage: limits,
+  });
 });
 
-router.post('/', (_req, res) => {
-  const { run, alreadyRunning } = startHunt({ trigger: 'manual' });
+router.post('/', async (_req, res) => {
+  const { run, alreadyRunning } = await startHunt({ trigger: 'manual' });
   res.status(alreadyRunning ? 200 : 202).json({ run, alreadyRunning });
 });
 

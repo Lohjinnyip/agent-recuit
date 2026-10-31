@@ -5,16 +5,19 @@
   "type": "module",
   "main": "src/index.js",
   "scripts": {
-    "dev": "node --watch-path=./src --watch-path=./.env --disable-warning=ExperimentalWarning src/index.js",
-    "start": "node --disable-warning=ExperimentalWarning src/index.js",
-    "set-password": "node --disable-warning=ExperimentalWarning scripts/set-password.js"
+    "dev": "node --watch-path=./src --watch-path=./.env src/index.js",
+    "start": "node src/index.js",
+    "set-password": "node scripts/set-password.js",
+    "push-profile": "node scripts/push-profile.js"
   },
   "dependencies": {
+    "@vercel/functions": "^2.2.13",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^5.1.0",
     "openai": "^5.10.0",
     "pdfkit": "^0.17.2",
-    "playwright": "^1.64.1"
+    "playwright": "^1.64.1",
+    "postgres": "^3.4.9"
   }
 }

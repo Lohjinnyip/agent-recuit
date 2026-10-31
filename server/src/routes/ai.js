@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { db } from '../db/index.js';
+import { sql } from '../db/index.js';
 import { loadProfile } from '../services/profile.js';
 import { httpError, ping, streamChat, structured } from '../services/ai.js';
 import { buildTailoredResume, keywordCoverage, profileText, resumeText } from '../services/tailoring.js';
@@ -8,15 +8,15 @@ import { advisorSystemPrompt } from '../prompts/advisor.js';
 import { MIN_DESCRIPTION, scoreJob } from '../services/matching.js';
 
 const router = Router();
-const BATCH_LIMIT = 10;
+const BATCH_LIMIT = 8;
 const ADVISOR_HISTORY = 20;
-const BATCH_SPACING_MS = 8_000;
+const BATCH_SPACING_MS = 6_000;
 const RATE_LIMIT_WAIT_MS = 60_000;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function jobForAI(id) {
-  const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(Number(id));
+async function jobForAI(id) {
+  const [job] = await sql`SELECT * FROM jobs WHERE id = ${Number(id) || 0}`;
   if (!job) throw httpError(404, 'Job not found');
   if ((job.description || '').trim().length < MIN_DESCRIPTION) {
     throw httpError(400, 'This role needs the full job description before the AI can work with it. Paste it into the role first.', 'NO_DESCRIPTION');
@@ -24,9 +24,9 @@ function jobForAI(id) {
   return job;
 }
 
-function saveDocument(jobId, kind, content) {
-  const { lastInsertRowid } = db.prepare('INSERT INTO documents (job_id, kind, content_json) VALUES (?, ?, ?)').run(jobId, kind, JSON.stringify(content));
-  return { id: Number(lastInsertRowid), job_id: jobId, kind, ...content };
+async function saveDocument(jobId, kind, content) {
+  const [{ id }] = await sql`INSERT INTO documents (job_id, kind, content) VALUES (${jobId}, ${kind}, ${sql.json(content)}) RETURNING id`;
+  return { id, job_id: jobId, kind, ...content };
 }
 
 router.post('/ping', async (_req, res) => {
@@ -36,17 +36,17 @@ router.post('/ping', async (_req, res) => {
 // --- Match analysis ---------------------------------------------------------
 
 router.post('/match/:id', async (req, res) => {
-  const job = jobForAI(req.params.id);
-  res.json(await scoreJob(job, loadProfile()));
+  const [job, profile] = await Promise.all([jobForAI(req.params.id), loadProfile()]);
+  res.json(await scoreJob(job, profile));
 });
 
-// Score unscored roles that have a description, one at a time, up to BATCH_LIMIT.
-router.post('/match-unscored', async (_req, res) => {
-  const profile = loadProfile();
-  const jobs = db.prepare(`
+/** Score unscored roles that have a description, one at a time, up to `limit`. */
+export async function scoreUnscored(limit = BATCH_LIMIT) {
+  const profile = await loadProfile();
+  const jobs = await sql`
     SELECT j.* FROM jobs j LEFT JOIN matches m ON m.job_id = j.id
-    WHERE m.job_id IS NULL AND length(trim(coalesce(j.description, ''))) >= ?
-    ORDER BY j.created_at DESC LIMIT ?`).all(MIN_DESCRIPTION, BATCH_LIMIT);
+    WHERE m.job_id IS NULL AND length(trim(coalesce(j.description, ''))) >= ${MIN_DESCRIPTION}
+    ORDER BY j.created_at DESC LIMIT ${limit}`;
 
   const scored = [];
   for (const [i, job] of jobs.entries()) {
@@ -65,14 +65,18 @@ router.post('/match-unscored', async (_req, res) => {
     }
     scored.push({ id: job.id, score: analysis.score });
   }
+  return scored;
+}
+
+router.post('/match-unscored', async (_req, res) => {
+  const scored = await scoreUnscored();
   res.json({ scored: scored.length, results: scored });
 });
 
 // --- Tailored resume --------------------------------------------------------
 
 router.post('/tailor/:id', async (req, res) => {
-  const job = jobForAI(req.params.id);
-  const profile = loadProfile();
+  const [job, profile] = await Promise.all([jobForAI(req.params.id), loadProfile()]);
   const ai = await structured(tailorPrompt(profile, job));
   const { resume, warnings } = buildTailoredResume(profile, ai);
 
@@ -80,7 +84,7 @@ router.post('/tailor/:id', async (req, res) => {
   const ats = keywordCoverage(ai.job_keywords, resumeText(resume));
   const before = keywordCoverage(ai.job_keywords, profileText(profile));
 
-  const doc = saveDocument(job.id, 'resume', {
+  const doc = await saveDocument(job.id, 'resume', {
     resume,
     ats: { ...ats, original_score: before.score },
     changes: ai.changes,
@@ -93,20 +97,20 @@ router.post('/tailor/:id', async (req, res) => {
 // --- Cover letter -----------------------------------------------------------
 
 router.post('/cover-letter/:id', async (req, res) => {
-  const job = jobForAI(req.params.id);
-  const letter = await structured(coverLetterPrompt(loadProfile(), job));
+  const [job, profile] = await Promise.all([jobForAI(req.params.id), loadProfile()]);
+  const letter = await structured(coverLetterPrompt(profile, job));
   const words = letter.paragraphs.join(' ').split(/\s+/).filter(Boolean).length;
-  res.status(201).json(saveDocument(job.id, 'cover_letter', { letter, words, job: { company: job.company, title: job.title } }));
+  res.status(201).json(await saveDocument(job.id, 'cover_letter', { letter, words, job: { company: job.company, title: job.title } }));
 });
 
 // --- Career advisor (streamed) ----------------------------------------------
 
-router.get('/advisor', (_req, res) => {
-  res.json(db.prepare('SELECT id, role, content, created_at FROM advisor_messages ORDER BY id').all());
+router.get('/advisor', async (_req, res) => {
+  res.json(await sql`SELECT id, role, content, created_at FROM advisor_messages ORDER BY id`);
 });
 
-router.delete('/advisor', (_req, res) => {
-  db.exec('DELETE FROM advisor_messages');
+router.delete('/advisor', async (_req, res) => {
+  await sql`DELETE FROM advisor_messages`;
   res.status(204).end();
 });
 
@@ -114,18 +118,16 @@ router.post('/advisor', async (req, res) => {
   const message = req.body?.message?.toString().trim();
   if (!message) throw httpError(400, 'Message is empty');
 
-  const jobs = db.prepare(`
-    SELECT j.id, j.company, j.title, j.status, j.location, m.score, m.result_json
-    FROM jobs j LEFT JOIN matches m ON m.job_id = j.id ORDER BY j.created_at DESC LIMIT 40`).all()
-    .map(({ result_json, ...j }) => {
-      const match = result_json ? JSON.parse(result_json) : null;
-      return { ...j, recommendation: match?.recommendation, gaps: match?.gaps?.slice(0, 3).join('; ') };
-    });
-
-  const history = db.prepare('SELECT role, content FROM advisor_messages ORDER BY id DESC LIMIT ?').all(ADVISOR_HISTORY).reverse();
+  const [rows, historyDesc, profile] = await Promise.all([
+    sql`SELECT j.id, j.company, j.title, j.status, j.location, m.score, m.result
+        FROM jobs j LEFT JOIN matches m ON m.job_id = j.id ORDER BY j.created_at DESC LIMIT 40`,
+    sql`SELECT role, content FROM advisor_messages ORDER BY id DESC LIMIT ${ADVISOR_HISTORY}`,
+    loadProfile(),
+  ]);
+  const jobs = rows.map(({ result, ...j }) => ({ ...j, recommendation: result?.recommendation, gaps: result?.gaps?.slice(0, 3).join('; ') }));
   const messages = [
-    { role: 'system', content: advisorSystemPrompt(loadProfile(), jobs) },
-    ...history,
+    { role: 'system', content: advisorSystemPrompt(profile, jobs) },
+    ...[...historyDesc].reverse().map(({ role, content }) => ({ role, content })),
     { role: 'user', content: message },
   ];
 
@@ -133,7 +135,7 @@ router.post('/advisor', async (req, res) => {
   const stream = streamChat(messages);
   const first = await stream.next();
 
-  db.prepare("INSERT INTO advisor_messages (role, content) VALUES ('user', ?)").run(message);
+  await sql`INSERT INTO advisor_messages (role, content) VALUES ('user', ${message})`;
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache');
 
@@ -152,7 +154,7 @@ router.post('/advisor', async (req, res) => {
     reply += note;
     res.write(note);
   }
-  db.prepare("INSERT INTO advisor_messages (role, content) VALUES ('assistant', ?)").run(reply);
+  await sql`INSERT INTO advisor_messages (role, content) VALUES ('assistant', ${reply})`;
   res.end();
 });
 

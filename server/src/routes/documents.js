@@ -1,15 +1,15 @@
 import { Router } from 'express';
-import { db } from '../db/index.js';
+import { sql } from '../db/index.js';
 import { loadProfile } from '../services/profile.js';
 import { coverLetterPdf, resumePdf } from '../services/pdf.js';
 
 const router = Router();
 
-function findDocument(id) {
-  const row = db.prepare('SELECT * FROM documents WHERE id = ?').get(Number(id));
+async function findDocument(id) {
+  const [row] = await sql`SELECT * FROM documents WHERE id = ${Number(id) || 0}`;
   if (!row) throw Object.assign(new Error('Document not found'), { status: 404 });
-  const { content_json, ...meta } = row;
-  return { ...meta, ...JSON.parse(content_json) };
+  const { content, ...meta } = row;
+  return { ...meta, ...content };
 }
 
 const slug = (s) => s.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
@@ -20,48 +20,36 @@ function sendPdf(res, buffer, filename) {
   res.send(buffer);
 }
 
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   const { job_id, kind } = req.query;
-  const where = [];
-  const args = [];
-  if (job_id) {
-    where.push('d.job_id = ?');
-    args.push(Number(job_id));
-  }
-  if (kind) {
-    where.push('d.kind = ?');
-    args.push(kind);
-  }
-  const rows = db.prepare(`
-    SELECT d.id, d.job_id, d.kind, d.created_at, d.content_json, j.company, j.title
+  const filters = [job_id && sql`d.job_id = ${Number(job_id)}`, kind && sql`d.kind = ${kind}`].filter(Boolean);
+  const where = filters.length ? filters.reduce((acc, f, i) => (i ? sql`${acc} AND ${f}` : sql`WHERE ${f}`), sql``) : sql``;
+  // Light summaries; full content via GET /:id.
+  res.json(await sql`
+    SELECT d.id, d.job_id, d.kind, d.created_at, j.company, j.title,
+      (d.content->'ats'->>'score')::int AS ats_score,
+      COALESCE(jsonb_array_length(d.content->'warnings'), 0) AS warnings,
+      (d.content->>'words')::int AS words
     FROM documents d LEFT JOIN jobs j ON j.id = d.job_id
-    ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
-    ORDER BY d.id DESC`).all(...args);
-  // Return light summaries; full content via GET /:id.
-  res.json(
-    rows.map(({ content_json, ...r }) => {
-      const c = JSON.parse(content_json);
-      return { ...r, ats_score: c.ats?.score ?? null, warnings: c.warnings?.length ?? 0, words: c.words ?? null };
-    }),
-  );
+    ${where}
+    ORDER BY d.id DESC`);
 });
 
-router.get('/:id', (req, res) => {
-  res.json(findDocument(req.params.id));
+router.get('/:id', async (req, res) => {
+  res.json(await findDocument(req.params.id));
 });
 
 router.get('/:id/pdf', async (req, res) => {
-  const doc = findDocument(req.params.id);
-  const profile = loadProfile();
+  const [doc, profile] = await Promise.all([findDocument(req.params.id), loadProfile()]);
   const company = slug(doc.job?.company || 'role');
   if (doc.kind === 'resume') return sendPdf(res, await resumePdf(doc.resume), `${slug(profile.name)}-Resume-${company}.pdf`);
   if (doc.kind === 'cover_letter') return sendPdf(res, await coverLetterPdf(doc.letter, profile), `${slug(profile.name)}-Cover-Letter-${company}.pdf`);
   res.status(400).json({ error: 'No PDF for this document type' });
 });
 
-router.delete('/:id', (req, res) => {
-  findDocument(req.params.id);
-  db.prepare('DELETE FROM documents WHERE id = ?').run(Number(req.params.id));
+router.delete('/:id', async (req, res) => {
+  const doc = await findDocument(req.params.id);
+  await sql`DELETE FROM documents WHERE id = ${doc.id}`;
   res.status(204).end();
 });
 

@@ -53,7 +53,7 @@ export default function Login({ onSignedIn }) {
       } else if (d.code === 'BAD_CREDENTIALS') {
         setError({
           message: 'Incorrect username or password',
-          detail: d.attemptsLeft != null && d.attemptsLeft <= 3 ? `${d.attemptsLeft} attempt${d.attemptsLeft === 1 ? '' : 's'} left before a 15-minute lock.` : null,
+          detail: null,
         });
         setPassword('');
         passwordRef.current?.focus();
@@ -211,7 +211,7 @@ export default function Login({ onSignedIn }) {
 
           <div className="mt-10 flex items-start gap-2.5 border-t border-line pt-6 text-xs leading-relaxed text-fg-4">
             <ShieldCheck className="mt-px size-3.5 shrink-0" />
-            <p>Private, single-user workspace. Sessions are verified on the server, and repeated failed attempts lock sign-in for 15 minutes.</p>
+            <p>Private, single-user workspace. Every request is verified on the server.</p>
           </div>
         </div>
       </main>

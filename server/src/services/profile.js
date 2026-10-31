@@ -1,18 +1,11 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { config } from '../config.js';
+import { sql } from '../db/index.js';
 
-const PROFILE_PATH = path.join(config.dataDir, 'profile.json');
-
-// The master profile is read-only: nothing in the app writes to this file.
-// Re-read on every call so manual edits apply without a restart.
-export function loadProfile() {
-  if (!fs.existsSync(PROFILE_PATH)) {
-    throw Object.assign(new Error('Master profile not found at server/data/profile.json'), { status: 404 });
+// The master profile lives in the single-row `profile` table. The app only reads it;
+// edit server/data/profile.json and run `npm run push-profile -w server` to update it.
+export async function loadProfile() {
+  const [row] = await sql`SELECT data, updated_at FROM profile WHERE id = 1`;
+  if (!row) {
+    throw Object.assign(new Error('Master profile not found. Run: npm run push-profile -w server'), { status: 404 });
   }
-  return JSON.parse(fs.readFileSync(PROFILE_PATH, 'utf8'));
-}
-
-export function profileUpdatedAt() {
-  return fs.existsSync(PROFILE_PATH) ? fs.statSync(PROFILE_PATH).mtime.toISOString() : null;
+  return { ...row.data, _updatedAt: row.updated_at };
 }

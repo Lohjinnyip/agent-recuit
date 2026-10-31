@@ -1,39 +1,19 @@
-import { db } from '../db/index.js';
+import { sql } from '../db/index.js';
 import { hasAI, hasJobSearch } from '../config.js';
 import { loadProfile } from './profile.js';
 import { hasJobspy, searchJobspy } from './jobspy.js';
 import { searchJobs as searchJSearch } from './jsearch.js';
 import { MIN_DESCRIPTION, scoreJob } from './matching.js';
+import { inBackground } from './background.js';
 
-// One-click job hunt: search -> screen -> de-duplicate -> save -> score the best few.
+// One-click job hunt: search -> screen -> de-duplicate -> save -> score.
 // Uses jobspy when it is available on this machine (better Malaysian results), otherwise JSearch.
 
 export const QUERIES = ['junior frontend developer', 'web developer', 'UI developer'];
 const LOCATION = 'Kuala Lumpur';
 export const MAX_TO_SCORE = 4; // free AI tiers allow only a few requests per minute
-const SCORE_SPACING_MS = 8_000;
-
-db.exec(`
-  CREATE TABLE IF NOT EXISTS hunt_runs (
-    id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    engine       TEXT NOT NULL,
-    trigger      TEXT NOT NULL,              -- manual | daily
-    status       TEXT NOT NULL,              -- running | done | failed
-    stage        TEXT,
-    found        INTEGER NOT NULL DEFAULT 0,
-    screened_out INTEGER NOT NULL DEFAULT 0,
-    duplicates   INTEGER NOT NULL DEFAULT 0,
-    added        INTEGER NOT NULL DEFAULT 0,
-    scored       INTEGER NOT NULL DEFAULT 0,
-    added_ids    TEXT,                       -- JSON array of job ids
-    reasons      TEXT,                       -- JSON {reason: count}
-    error        TEXT,
-    started_at   TEXT NOT NULL DEFAULT (datetime('now')),
-    finished_at  TEXT
-  );
-`);
-// A run interrupted by a server restart can never finish.
-db.exec("UPDATE hunt_runs SET status = 'failed', error = 'Interrupted by a server restart', finished_at = datetime('now') WHERE status = 'running'");
+const SCORE_SPACING_MS = 6_000;
+const STALE_RUN_MINUTES = 10; // a "running" hunt older than this was cut off (restart / timeout)
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -67,9 +47,7 @@ function screen(job) {
   return null;
 }
 
-/* ---------- Run state ---------- */
-
-let current = null; // the in-progress run id, so only one hunt runs at a time
+/* ---------- Run state (kept in the database so it works across serverless instances) ---------- */
 
 export function engineAvailable() {
   if (hasJobspy()) return { engine: 'jobspy', label: 'LinkedIn + Indeed (jobspy, this PC)' };
@@ -77,42 +55,43 @@ export function engineAvailable() {
   return null;
 }
 
-const updateRun = (id, fields) => {
-  const keys = Object.keys(fields);
-  db.prepare(`UPDATE hunt_runs SET ${keys.map((k) => `${k} = $${k}`).join(', ')} WHERE id = $id`).run({ ...fields, id });
-};
+const updateRun = (id, fields) => sql`UPDATE hunt_runs SET ${sql(fields)} WHERE id = ${id}`;
 
-export function runToJson(row) {
-  if (!row) return null;
-  return { ...row, added_ids: JSON.parse(row.added_ids || '[]'), reasons: JSON.parse(row.reasons || '{}') };
+async function expireStaleRuns() {
+  await sql`
+    UPDATE hunt_runs SET status = 'failed', stage = null, error = 'The hunt was cut off before it finished. Run it again.', finished_at = now()
+    WHERE status = 'running' AND started_at < now() - make_interval(mins => ${STALE_RUN_MINUTES})`;
 }
 
-export const latestRun = () => runToJson(db.prepare('SELECT * FROM hunt_runs ORDER BY id DESC LIMIT 1').get());
-export const isHunting = () => current !== null;
+export async function latestRun() {
+  await expireStaleRuns();
+  const [run] = await sql`SELECT * FROM hunt_runs ORDER BY id DESC LIMIT 1`;
+  return run ?? null;
+}
+
+export const isRunning = (run) => run?.status === 'running';
 
 /** Start a hunt in the background. Returns the run row immediately. */
-export function startHunt({ trigger = 'manual' } = {}) {
-  if (current) return { run: latestRun(), alreadyRunning: true };
+export async function startHunt({ trigger = 'manual' } = {}) {
+  const latest = await latestRun();
+  if (isRunning(latest)) return { run: latest, alreadyRunning: true };
   const engine = engineAvailable();
-  if (!engine) throw Object.assign(new Error('No job source is available. Add RAPIDAPI_KEY to server/.env or install jobspy.'), { status: 503, code: 'NO_SOURCE' });
+  if (!engine) throw Object.assign(new Error('No job source is available. Add RAPIDAPI_KEY or install jobspy.'), { status: 503, code: 'NO_SOURCE' });
 
-  const { lastInsertRowid } = db.prepare("INSERT INTO hunt_runs (engine, trigger, status, stage) VALUES (?, ?, 'running', 'Starting')").run(engine.engine, trigger);
-  const runId = Number(lastInsertRowid);
-  current = runId;
-  hunt(runId, engine.engine)
-    .catch((err) => updateRun(runId, { status: 'failed', stage: null, error: err.message, finished_at: new Date().toISOString().slice(0, 19).replace('T', ' ') }))
-    .finally(() => (current = null));
-  return { run: latestRun(), alreadyRunning: false };
+  const [run] = await sql`INSERT INTO hunt_runs (engine, trigger, status, stage) VALUES (${engine.engine}, ${trigger}, 'running', 'Starting') RETURNING *`;
+  const done = hunt(run.id, engine.engine).catch((err) =>
+    updateRun(run.id, { status: 'failed', stage: null, error: err.message, finished_at: new Date() }),
+  );
+  inBackground(`hunt ${run.id}`, done);
+  return { run, alreadyRunning: false, done };
 }
 
 async function hunt(runId, engine) {
-  const now = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
-
   // 1. Search
   const found = new Map();
   const errors = [];
   for (const [i, query] of QUERIES.entries()) {
-    updateRun(runId, { stage: `Searching "${query}" (${i + 1}/${QUERIES.length})` });
+    await updateRun(runId, { stage: `Searching "${query}" (${i + 1}/${QUERIES.length})` });
     try {
       const jobs =
         engine === 'jobspy'
@@ -124,16 +103,17 @@ async function hunt(runId, engine) {
     }
   }
   if (found.size === 0 && errors.length) throw new Error(errors[0]);
-  updateRun(runId, { found: found.size, stage: 'Screening' });
+  await updateRun(runId, { found: found.size, stage: 'Screening' });
 
   // 2. Screen + de-duplicate against the tracker
-  const tracked = new Set(db.prepare('SELECT lower(company) || \'|\' || lower(title) AS k FROM jobs').all().map((r) => r.k));
-  const trackedIds = new Set(db.prepare('SELECT external_id FROM jobs WHERE external_id IS NOT NULL').all().map((r) => r.external_id));
+  const existing = await sql`SELECT lower(company) || '|' || lower(title) AS k, external_id FROM jobs`;
+  const tracked = new Set(existing.map((r) => r.k));
+  const trackedIds = new Set(existing.map((r) => r.external_id).filter(Boolean));
   const reasons = {};
   let duplicates = 0;
   const keep = [];
   for (const [key, job] of found) {
-    if (tracked.has(key) || trackedIds.has(job.external_id)) {
+    if (tracked.has(key) || trackedIds.has(String(job.external_id))) {
       duplicates++;
       continue;
     }
@@ -144,43 +124,48 @@ async function hunt(runId, engine) {
 
   // 3. Save
   const addedIds = [];
-  const insert = db.prepare(`
-    INSERT OR IGNORE INTO jobs (source, external_id, company, title, location, work_mode, salary, url, description, posted_at, experience, notes)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   for (const job of keep) {
     const years = minYearsAsked(job.description);
-    const { changes, lastInsertRowid } = insert.run(
-      engine, String(job.external_id), job.company, job.title, job.location ?? null, job.work_mode ?? null, job.salary ?? null,
-      job.url ?? null, job.description, job.posted_at ?? null, years ? `${years}+ year${years > 1 ? 's' : ''}` : null,
-      `Found by Hunt via ${job.publisher || engine}.`,
-    );
-    if (!changes) continue;
-    addedIds.push(Number(lastInsertRowid));
-    db.prepare("INSERT INTO status_history (job_id, from_status, to_status, note) VALUES (?, NULL, 'Discovered', 'Found by Hunt')").run(lastInsertRowid);
+    const [row] = await sql`
+      INSERT INTO jobs (source, external_id, company, title, location, work_mode, salary, url, description, posted_at, experience, notes)
+      VALUES (${engine}, ${String(job.external_id)}, ${job.company}, ${job.title}, ${job.location ?? null}, ${job.work_mode ?? null},
+        ${job.salary ?? null}, ${job.url ?? null}, ${job.description}, ${job.posted_at ?? null},
+        ${years ? `${years}+ year${years > 1 ? 's' : ''}` : null}, ${`Found by Hunt via ${job.publisher || engine}.`})
+      ON CONFLICT (source, external_id) DO NOTHING
+      RETURNING id`;
+    if (!row) continue;
+    addedIds.push(row.id);
+    await sql`INSERT INTO status_history (job_id, from_status, to_status, note) VALUES (${row.id}, null, 'Discovered', 'Found by Hunt')`;
   }
-  updateRun(runId, {
+  await updateRun(runId, {
     screened_out: Object.values(reasons).reduce((a, b) => a + b, 0),
     duplicates,
     added: addedIds.length,
-    added_ids: JSON.stringify(addedIds),
-    reasons: JSON.stringify(reasons),
+    added_ids: sql.json(addedIds),
+    reasons: sql.json(reasons),
   });
 
-  // 4. Score the newest few (stop quietly at a rate limit; the rest can be scored later)
+  // 4. Score: this run's roles first, then any older roles still unscored.
   let scored = 0;
   let scoringNote = null;
-  if (hasAI() && addedIds.length) {
-    const profile = loadProfile();
-    for (const id of addedIds.slice(0, MAX_TO_SCORE)) {
-      updateRun(runId, { stage: `Scoring with AI (${scored + 1}/${Math.min(MAX_TO_SCORE, addedIds.length)})` });
+  if (hasAI()) {
+    const older = await sql`
+      SELECT j.id FROM jobs j LEFT JOIN matches m ON m.job_id = j.id
+      WHERE m.job_id IS NULL AND length(trim(coalesce(j.description, ''))) >= ${MIN_DESCRIPTION}
+      ORDER BY j.created_at DESC LIMIT ${MAX_TO_SCORE}`;
+    const queue = [...new Set([...addedIds, ...older.map((r) => r.id)])].slice(0, MAX_TO_SCORE);
+    const profile = queue.length ? await loadProfile() : null;
+    for (const id of queue) {
+      await updateRun(runId, { stage: `Scoring with AI (${scored + 1}/${queue.length})` });
       if (scored) await sleep(SCORE_SPACING_MS);
       try {
-        await scoreJob(db.prepare('SELECT * FROM jobs WHERE id = ?').get(id), profile);
+        const [job] = await sql`SELECT * FROM jobs WHERE id = ${id}`;
+        await scoreJob(job, profile);
         scored++;
-        updateRun(runId, { scored });
+        await updateRun(runId, { scored });
       } catch (err) {
         if (err.code === 'RATE_LIMIT' || err.code === 'OVERLOADED' || err.code === 'NO_CREDITS') {
-          scoringNote = `AI scoring stopped after ${scored}: ${err.message} Score the rest later from Applications.`;
+          scoringNote = `AI scoring stopped after ${scored}: ${err.message} The rest will be scored on the next hunt.`;
           break;
         }
         throw err;
@@ -189,22 +174,27 @@ async function hunt(runId, engine) {
   }
 
   const notes = [...errors, scoringNote].filter(Boolean);
-  updateRun(runId, { status: 'done', stage: null, error: notes.length ? notes.join(' | ') : null, finished_at: now() });
+  await updateRun(runId, { status: 'done', stage: null, error: notes.length ? notes.join(' | ') : null, finished_at: new Date() });
 }
 
-/* ---------- Optional daily hunt (HUNT_DAILY=true) while the server is running ---------- */
+/* ---------- Daily hunt ---------- */
 
+/** True when the last successful hunt was long enough ago for today's daily run. */
+export async function dailyHuntDue() {
+  const [last] = await sql`SELECT started_at FROM hunt_runs WHERE status = 'done' ORDER BY id DESC LIMIT 1`;
+  return !last || Date.now() - new Date(last.started_at).getTime() >= 20 * 3_600_000;
+}
+
+/** Local only (HUNT_DAILY=true): check every 30 minutes while the server is running. On Vercel a cron job does this. */
 export function scheduleDailyHunt() {
-  if (process.env.HUNT_DAILY !== 'true') return;
-  const check = () => {
-    const last = db.prepare("SELECT started_at FROM hunt_runs WHERE status = 'done' ORDER BY id DESC LIMIT 1").get();
-    const hoursSince = last ? (Date.now() - new Date(`${last.started_at.replace(' ', 'T')}Z`)) / 3_600_000 : Infinity;
+  if (process.env.HUNT_DAILY !== 'true' || process.env.VERCEL) return;
+  const check = async () => {
     const hour = new Date().getHours();
-    if (hoursSince >= 20 && hour >= 8 && hour < 22 && !current && engineAvailable()) {
-      console.log('[hunt] starting daily hunt');
-      startHunt({ trigger: 'daily' });
-    }
+    if (hour < 8 || hour >= 22 || !engineAvailable() || !(await dailyHuntDue())) return;
+    console.log('[hunt] starting daily hunt');
+    await startHunt({ trigger: 'daily' });
   };
-  setTimeout(check, 60_000);
-  setInterval(check, 30 * 60_000);
+  const safeCheck = () => check().catch((err) => console.warn(`[hunt] daily check failed: ${err.message}`));
+  setTimeout(safeCheck, 60_000);
+  setInterval(safeCheck, 30 * 60_000);
 }
