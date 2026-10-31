@@ -80,8 +80,8 @@ export default function Discover() {
     <Page title="Job Discovery" width="max-w-[1080px]">
       <div className="mb-8">
         <Eyebrow>Search</Eyebrow>
-        <h2 className="mt-2 text-[28px] font-semibold tracking-[-0.02em] text-fg">Find roles that fit</h2>
-        <p className="mt-1.5 max-w-xl text-[14px] text-fg-2">
+        <h2 className="mt-2 text-[30px] font-semibold tracking-[-0.02em] text-fg">Find roles that fit</h2>
+        <p className="mt-1.5 max-w-xl text-[15px] text-fg-2">
           Live listings from Google for Jobs (including postings from LinkedIn, JobStreet and Indeed), fetched through a licensed API.
         </p>
       </div>
@@ -94,7 +94,7 @@ export default function Discover() {
               value={form.q}
               onChange={(e) => set('q', e.target.value)}
               placeholder="Job title, skill or company"
-              className="h-12 w-full bg-transparent text-[16px] text-fg outline-none placeholder:text-fg-4"
+              className="h-12 w-full bg-transparent text-[17px] text-fg outline-none placeholder:text-fg-4"
               autoFocus
             />
           </label>
@@ -104,7 +104,7 @@ export default function Discover() {
               <select
                 value={form.location}
                 onChange={(e) => set('location', e.target.value)}
-                className="h-12 w-full cursor-pointer appearance-none rounded-lg bg-transparent pr-3 pl-9 text-[14px] text-fg outline-none hover:bg-raised"
+                className="h-12 w-full cursor-pointer appearance-none rounded-lg bg-transparent pr-3 pl-9 text-[15px] text-fg outline-none hover:bg-raised"
               >
                 {LOCATIONS.map((l) => (
                   <option key={l}>{l}</option>
@@ -157,7 +157,7 @@ export default function Discover() {
                     set('q', s);
                     search(null, { q: s });
                   }}
-                  className="group inline-flex h-8 items-center gap-2 rounded-md border border-line-strong px-3 text-[13px] text-fg-2 transition-colors hover:border-[#3a3a42] hover:text-fg"
+                  className="group inline-flex h-8 items-center gap-2 rounded-md border border-line-strong px-3 text-[14px] text-fg-2 transition-colors hover:border-[#3a3a42] hover:text-fg"
                 >
                   {s}
                   <ArrowRight className="size-3 text-fg-4 transition-transform group-hover:translate-x-0.5 group-hover:text-fg-2" />
@@ -177,7 +177,7 @@ export default function Discover() {
         {state.status === 'done' && (
           <>
             <div className="mb-3 flex items-baseline justify-between gap-3">
-              <p className="text-[13px] text-fg-2">
+              <p className="text-[14px] text-fg-2">
                 <span className="tabular font-mono text-fg">{shown.length}</span> results for “{state.query.q}” in {state.query.location}
               </p>
               {hiddenBySalary > 0 && <p className="text-xs text-fg-4">{hiddenBySalary} hidden below salary filter</p>}
@@ -208,11 +208,11 @@ function Listing({ job, onSave, saving }) {
     <article className="group grid gap-4 p-4 transition-colors hover:bg-raised/30 sm:grid-cols-[auto_1fr_auto] sm:p-5">
       <CompanyMark name={job.company} logo={job.logo} size="lg" />
       <div className="min-w-0">
-        <div className="flex items-center gap-2 text-[13px] text-fg-2">
+        <div className="flex items-center gap-2 text-[14px] text-fg-2">
           {job.company}
-          {job.posted_at && <span className="font-mono text-[11px] text-fg-4">· {timeAgo(job.posted_at)}</span>}
+          {job.posted_at && <span className="font-mono text-[12px] text-fg-4">· {timeAgo(job.posted_at)}</span>}
         </div>
-        <h3 className="mt-0.5 text-[15px] font-medium leading-snug text-fg">{job.title}</h3>
+        <h3 className="mt-0.5 text-[16px] font-medium leading-snug text-fg">{job.title}</h3>
         <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-fg-3">
           {meta.map((m) => (
             <span key={m}>{m}</span>
@@ -221,7 +221,7 @@ function Listing({ job, onSave, saving }) {
           {job.salary && <span className="tabular font-mono text-fg-2">{job.salary}</span>}
         </div>
         {job.description && (
-          <p className={cx('mt-2.5 max-w-[72ch] text-[13px] leading-relaxed text-fg-3', !expanded && 'line-clamp-2')}>{job.description}</p>
+          <p className={cx('mt-2.5 max-w-[72ch] text-[14px] leading-relaxed text-fg-3', !expanded && 'line-clamp-2')}>{job.description}</p>
         )}
         {job.description?.length > 220 && (
           <button onClick={() => setExpanded((v) => !v)} className="mt-1 text-xs text-fg-3 transition-colors hover:text-fg">
@@ -262,14 +262,14 @@ function SetupNotice() {
       <div className="border-b border-line px-5 py-4">
         <div className="flex items-center gap-2">
           <span className="size-1.5 rounded-full bg-warning" />
-          <h3 className="text-[13px] font-medium text-fg">Connect a job source to search live listings</h3>
+          <h3 className="text-[14px] font-medium text-fg">Connect a job source to search live listings</h3>
         </div>
-        <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-fg-3">
+        <p className="mt-1.5 max-w-2xl text-[14px] leading-relaxed text-fg-3">
           LinkedIn, JobStreet and Indeed don't offer public search APIs, and scraping them breaks their terms. JSearch aggregates Google for
           Jobs, which indexes those platforms, through a licensed API with a free tier.
         </p>
       </div>
-      <ol className="divide-y divide-line text-[13px]">
+      <ol className="divide-y divide-line text-[14px]">
         {[
           <>
             Create a free account at <span className="text-fg">rapidapi.com</span> and subscribe to <span className="text-fg">JSearch</span> (Basic plan).

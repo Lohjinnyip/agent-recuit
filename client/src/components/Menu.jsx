@@ -69,7 +69,7 @@ export default function Menu({ trigger, items, align = 'start', width = 'w-52', 
               onMouseEnter={() => setActive(i)}
               onClick={() => select(item)}
               className={cx(
-                'flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-left text-[13px] transition-colors',
+                'flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-left text-[14px] transition-colors',
                 i === active ? 'bg-raised text-fg' : 'text-fg-2',
               )}
             >

@@ -47,7 +47,7 @@ export default function MatchAnalysis({ job, onAnalysed }) {
       <Panel>
         <PanelHeader title="Match analysis" description="Scored against your master profile" />
         <div className="flex flex-col items-start gap-3 p-4">
-          <p className="max-w-lg text-[13px] leading-relaxed text-fg-3">
+          <p className="max-w-lg text-[14px] leading-relaxed text-fg-3">
             {hasDescription
               ? 'The AI reads this posting like a hiring manager: which requirements you meet, where you fall short, whether to expect a live coding test, and whether to apply.'
               : 'Paste the full job description into this role first. The analysis is only as good as the posting it reads.'}
@@ -78,7 +78,7 @@ export default function MatchAnalysis({ job, onAnalysed }) {
           <MatchRing score={m.score} size={44} />
           <div className="leading-tight">
             <div className="text-xs text-fg-3">Score</div>
-            <div className="text-[13px] font-medium text-fg">{tier?.label}</div>
+            <div className="text-[14px] font-medium text-fg">{tier?.label}</div>
           </div>
         </div>
         <Fact label="Recommendation">
@@ -95,8 +95,8 @@ export default function MatchAnalysis({ job, onAnalysed }) {
 
       <div className="space-y-5 p-4">
         <div>
-          <p className="max-w-[72ch] text-[14px] leading-relaxed text-fg">{m.summary}</p>
-          <p className="mt-2 max-w-[72ch] text-[13px] leading-relaxed text-fg-3">{m.recommendation_reason}</p>
+          <p className="max-w-[72ch] text-[15px] leading-relaxed text-fg">{m.summary}</p>
+          <p className="mt-2 max-w-[72ch] text-[14px] leading-relaxed text-fg-3">{m.recommendation_reason}</p>
         </div>
 
         {m.required_skills?.length > 0 && (
@@ -110,7 +110,7 @@ export default function MatchAnalysis({ job, onAnalysed }) {
                     <span className={cx('mt-0.5 grid size-4 place-items-center rounded-full', meta.className)} title={meta.label}>
                       <meta.icon className="size-2.5" strokeWidth={3} />
                     </span>
-                    <span className="text-[13px] text-fg">{s.skill}</span>
+                    <span className="text-[14px] text-fg">{s.skill}</span>
                     <span className="col-start-2 text-xs leading-relaxed text-fg-3 sm:col-start-3">{s.evidence}</span>
                   </li>
                 );
@@ -141,7 +141,7 @@ function Fact({ label, children }) {
   return (
     <div className="bg-surface px-4 py-3.5 leading-tight">
       <div className="text-xs text-fg-3">{label}</div>
-      <div className="mt-1 text-[13px] text-fg">{children}</div>
+      <div className="mt-1 text-[14px] text-fg">{children}</div>
     </div>
   );
 }
@@ -153,7 +153,7 @@ function List({ title, items, dot }) {
       <h3 className="mb-2 text-xs font-medium text-fg-2">{title}</h3>
       <ul className="space-y-1.5">
         {items.map((item) => (
-          <li key={item} className="flex gap-2.5 text-[13px] leading-relaxed text-fg-2">
+          <li key={item} className="flex gap-2.5 text-[14px] leading-relaxed text-fg-2">
             <span className={cx('mt-[7px] size-1.5 shrink-0 rounded-full', dot)} />
             {item}
           </li>

@@ -14,7 +14,7 @@ const VARIANTS = {
 };
 const SIZES = {
   sm: 'h-7 px-2.5 text-xs gap-1.5',
-  md: 'h-8 px-3 text-[13px] gap-2',
+  md: 'h-8 px-3 text-[14px] gap-2',
   lg: 'h-10 px-4 text-sm gap-2',
 };
 
@@ -67,7 +67,7 @@ export function PanelHeader({ title, description, action, className }) {
   return (
     <header className={cx('flex min-h-11 items-center justify-between gap-3 border-b border-line px-4 py-2.5', className)}>
       <div className="min-w-0">
-        <h2 className="text-[13px] font-medium text-fg">{title}</h2>
+        <h2 className="text-[14px] font-medium text-fg">{title}</h2>
         {description && <p className="truncate text-xs text-fg-3">{description}</p>}
       </div>
       {action}
@@ -76,13 +76,13 @@ export function PanelHeader({ title, description, action, className }) {
 }
 
 export function Eyebrow({ children, className }) {
-  return <div className={cx('font-mono text-[11px] uppercase tracking-[0.08em] text-fg-3', className)}>{children}</div>;
+  return <div className={cx('font-mono text-[12px] uppercase tracking-[0.08em] text-fg-3', className)}>{children}</div>;
 }
 
 /* ---------- Forms ---------- */
 
 export const inputClass =
-  'h-8 rounded-md border border-line-strong bg-canvas px-2.5 text-[13px] text-fg placeholder:text-fg-4 outline-none transition-[border-color,box-shadow] duration-150 hover:border-[#36363d] focus:border-accent/60 focus:ring-3 focus:ring-accent/15';
+  'h-8 rounded-md border border-line-strong bg-canvas px-2.5 text-[14px] text-fg placeholder:text-fg-4 outline-none transition-[border-color,box-shadow] duration-150 hover:border-[#36363d] focus:border-accent/60 focus:ring-3 focus:ring-accent/15';
 
 // Full width unless the caller sets its own width.
 const widthOf = (className = '') => (/(^|\s)([a-z]+:)?w-/.test(className) ? '' : 'w-full');
@@ -128,7 +128,7 @@ export function Segmented({ value, onChange, options, size = 'md', className }) 
             onClick={() => onChange(o.value)}
             className={cx(
               'inline-flex items-center gap-1.5 rounded-[5px] font-medium transition-colors duration-150',
-              size === 'sm' ? 'h-6 px-2 text-xs' : 'h-7 px-2.5 text-[13px]',
+              size === 'sm' ? 'h-6 px-2 text-xs' : 'h-7 px-2.5 text-[14px]',
               active ? 'bg-raised text-fg shadow-[0_0_0_1px_var(--color-line-strong)]' : 'text-fg-3 hover:text-fg-2',
             )}
           >
@@ -155,7 +155,7 @@ export function Tooltip({ label, side = 'top', children, className }) {
       <span
         role="tooltip"
         className={cx(
-          'pointer-events-none absolute left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-md border border-line-strong bg-[#1c1c20] px-2 py-1 text-[11px] font-medium text-fg opacity-0 shadow-lg shadow-black/40 transition-opacity delay-0 duration-150 group-hover/tip:opacity-100 group-hover/tip:delay-300 group-focus-within/tip:opacity-100',
+          'pointer-events-none absolute left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-md border border-line-strong bg-[#1c1c20] px-2 py-1 text-[12px] font-medium text-fg opacity-0 shadow-lg shadow-black/40 transition-opacity delay-0 duration-150 group-hover/tip:opacity-100 group-hover/tip:delay-300 group-focus-within/tip:opacity-100',
           side === 'top' ? 'bottom-full mb-1.5' : 'top-full mt-1.5',
         )}
       >
@@ -167,7 +167,7 @@ export function Tooltip({ label, side = 'top', children, className }) {
 
 export function Kbd({ children }) {
   return (
-    <kbd className="inline-grid h-5 min-w-5 place-items-center rounded border border-line-strong bg-raised px-1 font-mono text-[10px] text-fg-3">
+    <kbd className="inline-grid h-5 min-w-5 place-items-center rounded border border-line-strong bg-raised px-1 font-mono text-[11px] text-fg-3">
       {children}
     </kbd>
   );
@@ -176,7 +176,7 @@ export function Kbd({ children }) {
 export function ErrorNote({ message, className }) {
   if (!message) return null;
   return (
-    <div className={cx('flex items-start gap-2 rounded-md border border-danger/25 bg-danger/[0.06] px-3 py-2 text-[13px] text-[#e48b85]', className)}>
+    <div className={cx('flex items-start gap-2 rounded-md border border-danger/25 bg-danger/[0.06] px-3 py-2 text-[14px] text-[#e48b85]', className)}>
       <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-danger" />
       {message}
     </div>
@@ -187,8 +187,8 @@ export function ErrorNote({ message, className }) {
 export function Empty({ title, description, action, className }) {
   return (
     <div className={cx('flex flex-col items-start gap-1 px-4 py-8', className)}>
-      <p className="text-[13px] font-medium text-fg-2">{title}</p>
-      {description && <p className="max-w-md text-[13px] leading-relaxed text-fg-3">{description}</p>}
+      <p className="text-[14px] font-medium text-fg-2">{title}</p>
+      {description && <p className="max-w-md text-[14px] leading-relaxed text-fg-3">{description}</p>}
       {action && <div className="mt-3">{action}</div>}
     </div>
   );

@@ -4,7 +4,7 @@ import { cx } from './ui.jsx';
 // Company logo when available, otherwise a neutral monogram tile.
 export default function CompanyMark({ name = '', logo, size = 'md', className }) {
   const [failed, setFailed] = useState(false);
-  const dims = { sm: 'size-6 text-[10px] rounded', md: 'size-8 text-xs rounded-md', lg: 'size-10 text-sm rounded-md' }[size];
+  const dims = { sm: 'size-6 text-[11px] rounded', md: 'size-8 text-xs rounded-md', lg: 'size-10 text-sm rounded-md' }[size];
 
   if (logo && !failed) {
     return (

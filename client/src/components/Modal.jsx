@@ -26,8 +26,8 @@ export default function Modal({ title, description, onClose, children, footer })
       >
         <header className="flex items-start justify-between gap-4 px-5 pt-5 pb-4">
           <div>
-            <h2 className="text-[15px] font-semibold text-fg">{title}</h2>
-            {description && <p className="mt-1 text-[13px] text-fg-3">{description}</p>}
+            <h2 className="text-[16px] font-semibold text-fg">{title}</h2>
+            {description && <p className="mt-1 text-[14px] text-fg-3">{description}</p>}
           </div>
           <button onClick={onClose} className="-mr-1 rounded-md p-1 text-fg-3 transition-colors hover:bg-raised hover:text-fg" aria-label="Close">
             <X className="size-4" />

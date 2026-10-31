@@ -71,7 +71,7 @@ function Sidebar({ open, onClose, pathname }) {
       <nav className="flex-1 space-y-5 overflow-y-auto px-2.5 pt-3">
         {NAV.map((group, gi) => (
           <div key={gi}>
-            {group.label && <div className="mb-1 px-2.5 text-[11px] font-medium text-fg-4">{group.label}</div>}
+            {group.label && <div className="mb-1 px-2.5 text-[12px] font-medium text-fg-4">{group.label}</div>}
             <ul className="space-y-px">
               {group.items.map(({ to, label, icon: Icon, end, count }) => (
                 <li key={to}>
@@ -80,7 +80,7 @@ function Sidebar({ open, onClose, pathname }) {
                     end={end}
                     className={({ isActive }) =>
                       cx(
-                        'group relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors duration-150',
+                        'group relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[14px] transition-colors duration-150',
                         isActive ? 'bg-raised font-medium text-fg' : 'text-fg-2 hover:bg-raised/60 hover:text-fg',
                       )
                     }
@@ -90,7 +90,7 @@ function Sidebar({ open, onClose, pathname }) {
                         {isActive && <span className="absolute inset-y-2 -left-2.5 w-0.5 rounded-r bg-accent" />}
                         <Icon className={cx('size-4 shrink-0', isActive ? 'text-fg' : 'text-fg-3 group-hover:text-fg-2')} strokeWidth={1.75} />
                         <span className="flex-1 truncate">{label}</span>
-                        {count && health?.[count] > 0 && <span className="tabular font-mono text-[11px] text-fg-4">{health[count]}</span>}
+                        {count && health?.[count] > 0 && <span className="tabular font-mono text-[12px] text-fg-4">{health[count]}</span>}
                       </>
                     )}
                   </NavLink>
@@ -103,12 +103,12 @@ function Sidebar({ open, onClose, pathname }) {
 
       {profile && (
         <NavLink to="/profile" className="m-2.5 flex items-center gap-2.5 rounded-md p-2 transition-colors hover:bg-raised">
-          <span className="grid size-7 shrink-0 place-items-center rounded-full border border-line-strong bg-raised text-[11px] font-medium text-fg-2">
+          <span className="grid size-7 shrink-0 place-items-center rounded-full border border-line-strong bg-raised text-[12px] font-medium text-fg-2">
             {initials(profile.name)}
           </span>
           <span className="min-w-0 leading-tight">
-            <span className="block truncate text-[13px] font-medium text-fg">{profile.name}</span>
-            <span className="block truncate text-[11px] text-fg-3">{profile.email}</span>
+            <span className="block truncate text-[14px] font-medium text-fg">{profile.name}</span>
+            <span className="block truncate text-[12px] text-fg-3">{profile.email}</span>
           </span>
         </NavLink>
       )}
@@ -123,7 +123,7 @@ function Brand() {
         <rect width="24" height="24" rx="6" fill="var(--color-fg)" />
         <path d="M7 17V7h5.2a3.1 3.1 0 0 1 .6 6.15L16.5 17" fill="none" stroke="var(--color-canvas)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <span className="text-[13px] font-semibold tracking-tight text-fg">Recruiter Agent</span>
+      <span className="text-[14px] font-semibold tracking-tight text-fg">Recruiter Agent</span>
     </div>
   );
 }
@@ -138,7 +138,7 @@ export function Page({ title, actions, children, width = 'max-w-[1200px]', flush
         <button onClick={openNav} className="-ml-1 rounded-md p-1.5 text-fg-3 hover:bg-raised hover:text-fg lg:hidden" aria-label="Open navigation">
           <MenuIcon className="size-4" />
         </button>
-        <h1 className="flex-1 truncate text-[13px] font-medium text-fg">{title}</h1>
+        <h1 className="flex-1 truncate text-[14px] font-medium text-fg">{title}</h1>
         {actions && <div className="flex items-center gap-1.5">{actions}</div>}
       </div>
       <div key={pathname} className={cx('animate-enter mx-auto w-full flex-1', !flush && 'px-4 py-6 sm:px-6 lg:py-8', width)}>

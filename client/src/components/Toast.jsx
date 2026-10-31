@@ -34,7 +34,7 @@ export function ToastProvider({ children }) {
           >
             <span className={`mt-1.5 size-1.5 shrink-0 rounded-full ${TONE_DOT[t.tone]}`} />
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-medium text-fg">{t.title}</p>
+              <p className="text-[14px] font-medium text-fg">{t.title}</p>
               {t.description && <p className="mt-0.5 text-xs leading-relaxed text-fg-3">{t.description}</p>}
               {t.action && (
                 <button

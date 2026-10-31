@@ -166,7 +166,7 @@ export default function Jobs() {
           )}
         </div>
         {jobs && (
-          <span className="tabular font-mono text-[11px] text-fg-4 sm:ml-auto">
+          <span className="tabular font-mono text-[12px] text-fg-4 sm:ml-auto">
             {visible.length} of {jobs.length}
           </span>
         )}
@@ -230,7 +230,7 @@ function FilterMenu({ label, value, onChange, options }) {
           {...aria}
           onClick={toggle}
           className={cx(
-            'inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[13px] transition-colors',
+            'inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[14px] transition-colors',
             value ? 'border-accent/40 bg-accent/[0.08] text-fg' : 'border-line-strong text-fg-2 hover:border-[#36363d] hover:text-fg',
             open && 'border-[#36363d]',
           )}
@@ -282,11 +282,11 @@ function Table({ jobs, sortKey, sortDir, onSort, onStatus }) {
                   <td className="px-3 pl-4">
                     <div className="flex min-w-0 items-center gap-2.5">
                       <CompanyMark name={job.company} size="sm" />
-                      <span className="truncate text-[13px] font-medium text-fg">{job.company}</span>
+                      <span className="truncate text-[14px] font-medium text-fg">{job.company}</span>
                     </div>
                   </td>
                   <td className="px-3">
-                    <div className="truncate text-[13px] text-fg-2">{job.title}</div>
+                    <div className="truncate text-[14px] text-fg-2">{job.title}</div>
                   </td>
                   <td className="px-3" onClick={(e) => e.stopPropagation()}>
                     <StatusMenu value={job.status} onChange={(s) => onStatus(job, s)} />
@@ -321,7 +321,7 @@ function Table({ jobs, sortKey, sortDir, onSort, onStatus }) {
               <Link to={`/jobs/${job.id}`} className="flex items-start gap-3">
                 <CompanyMark name={job.company} />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[13px] font-medium text-fg">{job.title}</div>
+                  <div className="truncate text-[14px] font-medium text-fg">{job.title}</div>
                   <div className="truncate text-xs text-fg-3">{job.company}</div>
                 </div>
                 <MatchRing score={job.score} size={32} />
@@ -368,8 +368,8 @@ function Board({ jobs, onMove }) {
           >
             <header className="flex h-10 items-center gap-2 px-3">
               <StatusDot status={col.status} />
-              <h3 className="text-[13px] font-medium text-fg">{col.status}</h3>
-              <span className="tabular font-mono text-[11px] text-fg-4">{col.jobs.length}</span>
+              <h3 className="text-[14px] font-medium text-fg">{col.status}</h3>
+              <span className="tabular font-mono text-[12px] text-fg-4">{col.jobs.length}</span>
             </header>
             <div className="flex min-h-24 flex-1 flex-col gap-2 px-2 pb-2">
               {col.jobs.map((job) => {
@@ -388,19 +388,19 @@ function Board({ jobs, onMove }) {
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="line-clamp-2 text-[13px] font-medium leading-snug text-fg">{job.title}</div>
+                        <div className="line-clamp-2 text-[14px] font-medium leading-snug text-fg">{job.title}</div>
                         <div className="mt-0.5 truncate text-xs text-fg-3">{job.company}</div>
                       </div>
                       <MatchRing score={job.score} size={28} />
                     </div>
-                    <div className="mt-3 flex items-center justify-between gap-2 text-[11px]">
+                    <div className="mt-3 flex items-center justify-between gap-2 text-[12px]">
                       <span className={cx('truncate', TONE_TEXT[next.tone] || 'text-fg-3')}>{next.label}</span>
                       {job.created_at && <span className="tabular shrink-0 font-mono text-fg-4">{formatDate(job.created_at, { day: 'numeric', month: 'short' })}</span>}
                     </div>
                   </Link>
                 );
               })}
-              {col.jobs.length === 0 && <div className="grid flex-1 place-items-center rounded-md border border-dashed border-line py-6 text-[11px] text-fg-4">Drop here</div>}
+              {col.jobs.length === 0 && <div className="grid flex-1 place-items-center rounded-md border border-dashed border-line py-6 text-[12px] text-fg-4">Drop here</div>}
             </div>
           </section>
         ))}

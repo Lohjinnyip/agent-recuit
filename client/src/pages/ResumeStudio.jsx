@@ -67,7 +67,7 @@ function Versions({ profile, versions, activeId }) {
             !activeId ? 'border-accent/30 bg-accent/[0.06]' : 'border-line hover:border-line-strong hover:bg-raised/40',
           )}
         >
-          <div className="flex items-center gap-2 text-[13px] font-medium text-fg">
+          <div className="flex items-center gap-2 text-[14px] font-medium text-fg">
             <FileText className={cx('size-3.5', !activeId ? 'text-accent-fg' : 'text-fg-3')} />
             Original resume
           </div>
@@ -91,12 +91,12 @@ function Versions({ profile, versions, activeId }) {
                   )}
                 >
                   <span className="min-w-0">
-                    <span className="block truncate text-[13px] text-fg">{v.company}</span>
+                    <span className="block truncate text-[14px] text-fg">{v.company}</span>
                     <span className="block truncate text-xs text-fg-3">
                       {v.title} · {formatDate(v.created_at, { day: 'numeric', month: 'short' })}
                     </span>
                   </span>
-                  {v.ats_score != null && <span className="tabular shrink-0 font-mono text-[11px] text-fg-3">{v.ats_score}%</span>}
+                  {v.ats_score != null && <span className="tabular shrink-0 font-mono text-[12px] text-fg-3">{v.ats_score}%</span>}
                 </Link>
               </li>
             ))}
@@ -191,7 +191,7 @@ function Tailored({ id, onDeleted }) {
                 <PanelHeader title="Review before sending" description="Caught by the no-fabrication check" />
                 <ul className="space-y-2.5 p-4">
                   {doc.warnings.map((w) => (
-                    <li key={w} className="flex gap-2.5 text-[13px] leading-relaxed text-fg-2">
+                    <li key={w} className="flex gap-2.5 text-[14px] leading-relaxed text-fg-2">
                       <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" />
                       {w}
                     </li>
@@ -226,7 +226,7 @@ function Score({ value, of, sub, bars }) {
       <div className="flex items-baseline gap-1.5">
         <span className="tabular text-[32px] font-medium leading-none tracking-[-0.03em] text-fg">{value}</span>
         {of != null && <span className="tabular font-mono text-sm text-fg-3">/ {of}</span>}
-        {sub && <span className="ml-1 font-mono text-[11px] text-fg-4">{sub}</span>}
+        {sub && <span className="ml-1 font-mono text-[12px] text-fg-4">{sub}</span>}
       </div>
       <div className="mt-3 flex gap-0.5">
         {bars.map((pass, i) => (
@@ -244,7 +244,7 @@ function CheckRow({ pass, label, detail }) {
         {pass ? <Check className="size-2.5" strokeWidth={3} /> : <Minus className="size-2.5" strokeWidth={3} />}
       </span>
       <div className="min-w-0">
-        <div className="text-[13px] text-fg-2">{label}</div>
+        <div className="text-[14px] text-fg-2">{label}</div>
         {detail && <div className="text-xs text-fg-4">{detail}</div>}
       </div>
     </li>
@@ -258,7 +258,7 @@ function Keywords({ title, items, tone }) {
       <div className="mb-1.5 text-xs text-fg-3">{title}</div>
       <div className="flex flex-wrap gap-1">
         {items.map((k) => (
-          <span key={k} className={cx('rounded border px-1.5 py-0.5 text-[11px]', tone)}>
+          <span key={k} className={cx('rounded border px-1.5 py-0.5 text-[12px]', tone)}>
             {k}
           </span>
         ))}

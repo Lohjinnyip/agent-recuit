@@ -72,11 +72,11 @@ export default function JobDocuments({ job, onStatus }) {
               {d.kind === 'resume' ? <FileText className="size-4 shrink-0 text-fg-3" /> : <Mail className="size-4 shrink-0 text-fg-3" />}
               <div className="min-w-0 flex-1">
                 {d.kind === 'resume' ? (
-                  <Link to={`/resume?doc=${d.id}`} className="block truncate text-[13px] text-fg hover:underline">
+                  <Link to={`/resume?doc=${d.id}`} className="block truncate text-[14px] text-fg hover:underline">
                     Tailored resume
                   </Link>
                 ) : (
-                  <button onClick={() => setLetterId(d.id)} className="block truncate text-left text-[13px] text-fg hover:underline">
+                  <button onClick={() => setLetterId(d.id)} className="block truncate text-left text-[14px] text-fg hover:underline">
                     Cover letter
                   </button>
                 )}
@@ -142,7 +142,7 @@ function CoverLetterModal({ id, onClose, onRegenerate, regenerating }) {
           <Skeleton className="h-24" />
         </div>
       ) : (
-        <article className="space-y-3.5 text-[14px] leading-relaxed text-fg-2">
+        <article className="space-y-3.5 text-[15px] leading-relaxed text-fg-2">
           <p className="text-xs text-fg-3">Subject: {letter.subject}</p>
           <p>{letter.greeting}</p>
           {letter.paragraphs.map((p) => (

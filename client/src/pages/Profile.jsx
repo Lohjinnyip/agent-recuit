@@ -42,9 +42,9 @@ export default function Profile() {
               {initials(p.name)}
             </span>
             <div className="min-w-0 flex-1">
-              <h2 className="text-[28px] font-semibold tracking-[-0.02em] text-fg">{p.name}</h2>
-              <p className="text-[14px] text-fg-2">{p.headline}</p>
-              <p className="mt-1.5 text-[13px] text-fg-3">{[p.location, p.email, p.phone].join('  ·  ')}</p>
+              <h2 className="text-[30px] font-semibold tracking-[-0.02em] text-fg">{p.name}</h2>
+              <p className="text-[15px] text-fg-2">{p.headline}</p>
+              <p className="mt-1.5 text-[14px] text-fg-3">{[p.location, p.email, p.phone].join('  ·  ')}</p>
             </div>
           </header>
 
@@ -57,10 +57,10 @@ export default function Profile() {
           </div>
 
           <Section title="Summary">
-            <p className="max-w-[68ch] text-[14px] leading-[1.7] text-fg-2">{p.summary}</p>
+            <p className="max-w-[68ch] text-[15px] leading-[1.7] text-fg-2">{p.summary}</p>
             <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
               {Object.entries(p.links).map(([name, url]) => (
-                <a key={name} href={url} target="_blank" rel="noreferrer" className="group inline-flex items-center gap-1 text-[13px] text-fg-2 transition-colors hover:text-fg">
+                <a key={name} href={url} target="_blank" rel="noreferrer" className="group inline-flex items-center gap-1 text-[14px] text-fg-2 transition-colors hover:text-fg">
                   {host(url)}
                   <ArrowUpRight className="size-3 text-fg-4 transition-colors group-hover:text-fg-2" />
                 </a>
@@ -72,8 +72,8 @@ export default function Profile() {
             <dl className="space-y-4">
               {Object.entries(p.skills).map(([group, items]) => (
                 <div key={group} className="grid gap-1.5 sm:grid-cols-[170px_1fr] sm:gap-4">
-                  <dt className="text-[13px] text-fg-3">{SKILL_GROUPS[group] || group}</dt>
-                  <dd className="text-[13px] leading-relaxed text-fg-2">{items.join(', ')}</dd>
+                  <dt className="text-[14px] text-fg-3">{SKILL_GROUPS[group] || group}</dt>
+                  <dd className="text-[14px] leading-relaxed text-fg-2">{items.join(', ')}</dd>
                 </div>
               ))}
             </dl>
@@ -86,11 +86,11 @@ export default function Profile() {
                   <a href={proj.url} target="_blank" rel="noreferrer" className="group grid gap-1 py-3.5 sm:grid-cols-[1fr_auto] sm:gap-6">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-[13px] font-medium text-fg">{proj.name}</span>
+                        <span className="text-[14px] font-medium text-fg">{proj.name}</span>
                         <span className="text-xs text-fg-4">{proj.type}</span>
                       </div>
-                      <p className="mt-1 max-w-[64ch] text-[13px] leading-relaxed text-fg-3">{proj.description}</p>
-                      <p className="mt-1.5 font-mono text-[11px] text-fg-4">{proj.tech.join(' · ')}</p>
+                      <p className="mt-1 max-w-[64ch] text-[14px] leading-relaxed text-fg-3">{proj.description}</p>
+                      <p className="mt-1.5 font-mono text-[12px] text-fg-4">{proj.tech.join(' · ')}</p>
                     </div>
                     <span className="inline-flex items-start gap-1 text-xs text-fg-3 transition-colors group-hover:text-fg">
                       {host(proj.url).split('/')[0]}
@@ -107,10 +107,10 @@ export default function Profile() {
               {p.experience.map((job) => (
                 <li key={`${job.company}-${job.start}`} className="grid gap-1 sm:grid-cols-[1fr_auto] sm:gap-6">
                   <div>
-                    <div className="text-[13px] text-fg">
+                    <div className="text-[14px] text-fg">
                       <span className="font-medium">{job.role}</span> <span className="text-fg-3">· {job.company}</span>
                     </div>
-                    <ul className="mt-1.5 space-y-1 text-[13px] leading-relaxed text-fg-3">
+                    <ul className="mt-1.5 space-y-1 text-[14px] leading-relaxed text-fg-3">
                       {job.bullets.map((b) => (
                         <li key={b} className="flex gap-2">
                           <span className="mt-2 size-1 shrink-0 rounded-full bg-fg-4" />
@@ -119,7 +119,7 @@ export default function Profile() {
                       ))}
                     </ul>
                   </div>
-                  <span className="tabular font-mono text-[11px] text-fg-4 sm:text-right">
+                  <span className="tabular font-mono text-[12px] text-fg-4 sm:text-right">
                     {month(job.start)} – {month(job.end)}
                   </span>
                 </li>
@@ -131,21 +131,21 @@ export default function Profile() {
             <dl className="space-y-4">
               {Object.entries(p.careerNotes.targetRoles).map(([tier, roles]) => (
                 <div key={tier} className="grid gap-1.5 sm:grid-cols-[170px_1fr] sm:gap-4">
-                  <dt className="text-[13px] text-fg-3">{ROLE_TIERS[tier] || tier}</dt>
-                  <dd className="text-[13px] leading-relaxed text-fg-2">{roles.join(', ')}</dd>
+                  <dt className="text-[14px] text-fg-3">{ROLE_TIERS[tier] || tier}</dt>
+                  <dd className="text-[14px] leading-relaxed text-fg-2">{roles.join(', ')}</dd>
                 </div>
               ))}
             </dl>
           </Section>
 
           <Section title="Education & languages">
-            <ul className="space-y-2 text-[13px]">
+            <ul className="space-y-2 text-[14px]">
               {p.education.map((e) => (
                 <li key={e.degree} className="flex justify-between gap-6">
                   <span className="text-fg-2">
                     {e.degree} <span className="text-fg-3">· {e.school}</span>
                   </span>
-                  <span className="tabular font-mono text-[11px] text-fg-4">{month(e.end)}</span>
+                  <span className="tabular font-mono text-[12px] text-fg-4">{month(e.end)}</span>
                 </li>
               ))}
               <li className="pt-2 text-fg-2">{p.languages.join(', ')}</li>

@@ -93,15 +93,15 @@ export default function JobDetail() {
       <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-start">
         <CompanyMark name={job.company} size="lg" />
         <div className="min-w-0 flex-1">
-          <div className="text-[13px] text-fg-2">{job.company}</div>
+          <div className="text-[14px] text-fg-2">{job.company}</div>
           <h2 className="mt-0.5 text-2xl font-semibold tracking-[-0.02em] text-fg">{job.title}</h2>
-          {meta.length > 0 && <div className="mt-2 text-[13px] text-fg-3">{meta.join('  ·  ')}</div>}
+          {meta.length > 0 && <div className="mt-2 text-[14px] text-fg-3">{meta.join('  ·  ')}</div>}
         </div>
         <div className="flex items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2">
           <MatchRing score={job.score} size={40} />
           <div className="pr-1 leading-tight">
             <div className="text-xs text-fg-3">Match</div>
-            <div className="text-[13px] font-medium text-fg">{tier ? tier.label : 'Not scored'}</div>
+            <div className="text-[14px] font-medium text-fg">{tier ? tier.label : 'Not scored'}</div>
           </div>
         </div>
       </header>
@@ -114,9 +114,9 @@ export default function JobDetail() {
             <PanelHeader title="Job description" />
             <div className="p-4">
               {job.description ? (
-                <div className="max-w-[68ch] whitespace-pre-wrap text-[13px] leading-[1.7] text-fg-2">{job.description}</div>
+                <div className="max-w-[68ch] whitespace-pre-wrap text-[14px] leading-[1.7] text-fg-2">{job.description}</div>
               ) : (
-                <p className="text-[13px] text-fg-3">No description saved. Paste the posting into the role so it can be scored.</p>
+                <p className="text-[14px] text-fg-3">No description saved. Paste the posting into the role so it can be scored.</p>
               )}
             </div>
           </Panel>
@@ -127,7 +127,7 @@ export default function JobDetail() {
 
           <Panel>
             <PanelHeader title="Details" />
-            <dl className="divide-y divide-line text-[13px]">
+            <dl className="divide-y divide-line text-[14px]">
               <Row label="Status">
                 <StatusMenu value={job.status} align="end" onChange={(status) => update({ status }, `Moved to ${status}`)} />
               </Row>
@@ -173,10 +173,10 @@ export default function JobDetail() {
                     <StatusDot status={h.to_status} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[13px] text-fg">{h.to_status}</div>
+                    <div className="text-[14px] text-fg">{h.to_status}</div>
                     {h.note && <div className="text-xs text-fg-3">{h.note}</div>}
                   </div>
-                  <span className="tabular shrink-0 font-mono text-[11px] text-fg-4">{timeAgo(h.created_at)}</span>
+                  <span className="tabular shrink-0 font-mono text-[12px] text-fg-4">{timeAgo(h.created_at)}</span>
                 </li>
               ))}
             </ol>

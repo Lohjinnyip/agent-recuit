@@ -48,12 +48,12 @@ export default function Overview() {
       <header className="mb-8 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
         <div>
           <Eyebrow>{today}</Eyebrow>
-          <h2 className="mt-2 text-[28px] font-semibold leading-tight tracking-[-0.02em] text-fg">
+          <h2 className="mt-2 text-[30px] font-semibold leading-tight tracking-[-0.02em] text-fg">
             {greeting()}
             {firstName && `, ${firstName}`}
           </h2>
           {stats ? (
-            <p className="mt-1.5 max-w-xl text-[14px] leading-relaxed text-fg-2">{summary(stats)}</p>
+            <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-fg-2">{summary(stats)}</p>
           ) : (
             <Skeleton className="mt-3 h-4 w-80" />
           )}
@@ -174,7 +174,7 @@ function Recommended({ stats, className }) {
               <Link to={`/jobs/${job.id}`} className="flex items-center gap-3.5 px-4 py-3 transition-colors hover:bg-raised/40">
                 <MatchRing score={job.score} size={36} />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[13px] font-medium text-fg">{job.title}</div>
+                  <div className="truncate text-[14px] font-medium text-fg">{job.title}</div>
                   <div className="truncate text-xs text-fg-3">
                     {job.company}
                     {job.location && ` · ${job.location}`}
@@ -216,7 +216,7 @@ function Signals({ stats, profile }) {
             <ul className="space-y-1.5">
               {setup.map((s) => (
                 <li key={s.label}>
-                  <Link to={s.href} className="group flex items-center gap-2.5 text-[13px]">
+                  <Link to={s.href} className="group flex items-center gap-2.5 text-[14px]">
                     <span
                       className={cx(
                         'grid size-4 place-items-center rounded-full border',
@@ -236,7 +236,7 @@ function Signals({ stats, profile }) {
           <Link key={sig.title} to={sig.href} className="flex gap-3 px-4 py-3 transition-colors hover:bg-raised/40">
             <span className={cx('mt-1.5 size-1.5 shrink-0 rounded-full', sig.tone === 'warning' ? 'bg-warning' : 'bg-fg-3')} />
             <span>
-              <span className="block text-[13px] text-fg">{sig.title}</span>
+              <span className="block text-[14px] text-fg">{sig.title}</span>
               <span className="block text-xs leading-relaxed text-fg-3">{sig.detail}</span>
             </span>
           </Link>
@@ -270,7 +270,7 @@ function RecentJobs({ jobs, className }) {
               <Link to={`/jobs/${job.id}`} className="grid grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-raised/40">
                 <CompanyMark name={job.company} size="sm" />
                 <div className="min-w-0">
-                  <div className="truncate text-[13px] text-fg">
+                  <div className="truncate text-[14px] text-fg">
                     {job.title} <span className="text-fg-3">· {job.company}</span>
                   </div>
                 </div>
@@ -278,7 +278,7 @@ function RecentJobs({ jobs, className }) {
                   <span className="hidden md:block">
                     <StatusLabel status={job.status} />
                   </span>
-                  <span className="tabular w-14 text-right font-mono text-[11px] text-fg-4">{timeAgo(job.created_at)}</span>
+                  <span className="tabular w-14 text-right font-mono text-[12px] text-fg-4">{timeAgo(job.created_at)}</span>
                 </div>
               </Link>
             </li>
@@ -306,14 +306,14 @@ function UpcomingInterviews({ interviews }) {
                     {date ? (
                       <>
                         <span className="font-mono text-[9px] uppercase tracking-wider text-fg-3">{date.toLocaleDateString('en-MY', { month: 'short' })}</span>
-                        <span className="tabular mt-0.5 text-[15px] font-medium text-fg">{date.getDate()}</span>
+                        <span className="tabular mt-0.5 text-[16px] font-medium text-fg">{date.getDate()}</span>
                       </>
                     ) : (
-                      <span className="py-1 font-mono text-[11px] text-fg-4">TBD</span>
+                      <span className="py-1 font-mono text-[12px] text-fg-4">TBD</span>
                     )}
                   </div>
                   <div className="min-w-0">
-                    <div className="truncate text-[13px] font-medium text-fg">{iv.company}</div>
+                    <div className="truncate text-[14px] font-medium text-fg">{iv.company}</div>
                     <div className="truncate text-xs text-fg-3">
                       {iv.title}
                       {date && ` · ${date.toLocaleTimeString('en-MY', { hour: 'numeric', minute: '2-digit' })}`}

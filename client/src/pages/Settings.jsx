@@ -21,7 +21,7 @@ export default function Settings() {
   return (
     <Page title="Settings" width="max-w-[860px]">
       <Eyebrow>Workspace</Eyebrow>
-      <h2 className="mt-2 mb-8 text-[28px] font-semibold tracking-[-0.02em] text-fg">Settings</h2>
+      <h2 className="mt-2 mb-8 text-[30px] font-semibold tracking-[-0.02em] text-fg">Settings</h2>
       <ErrorNote message={error} className="mb-6" />
 
       <Section title="Connections" description="Keys live in server/.env and never reach the browser.">
@@ -52,7 +52,7 @@ export default function Settings() {
         <Item label="Master profile" hint="Read-only in the app. Edit the file to correct anything.">
           {h ? <Path value={h.profilePath} /> : <Skeleton className="h-4 w-48" />}
         </Item>
-        <Item label="Tracked roles">{h ? <span className="tabular font-mono text-[13px] text-fg">{h.jobs}</span> : <Skeleton className="h-4 w-8" />}</Item>
+        <Item label="Tracked roles">{h ? <span className="tabular font-mono text-[14px] text-fg">{h.jobs}</span> : <Skeleton className="h-4 w-8" />}</Item>
       </Section>
 
       <Section title="Application safety" description="Fixed rules. They cannot be switched off.">
@@ -75,7 +75,7 @@ function Section({ title, description, children }) {
   return (
     <section className="grid gap-4 border-t border-line py-8 md:grid-cols-[220px_1fr] md:gap-10">
       <div>
-        <h3 className="text-[13px] font-medium text-fg">{title}</h3>
+        <h3 className="text-[14px] font-medium text-fg">{title}</h3>
         <p className="mt-1 text-xs leading-relaxed text-fg-3">{description}</p>
       </div>
       <div className="divide-y divide-line rounded-lg border border-line bg-surface">{children}</div>
@@ -87,7 +87,7 @@ function Item({ label, hint, children }) {
   return (
     <div className="flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
       <div className="min-w-0">
-        <div className="text-[13px] text-fg">{label}</div>
+        <div className="text-[14px] text-fg">{label}</div>
         {hint && <div className="text-xs text-fg-3">{hint}</div>}
       </div>
       <div className="min-w-0 shrink-0">{children}</div>
@@ -97,7 +97,7 @@ function Item({ label, hint, children }) {
 
 function Status({ ok, text }) {
   return (
-    <span className="inline-flex items-center gap-2 text-[13px] text-fg-2">
+    <span className="inline-flex items-center gap-2 text-[14px] text-fg-2">
       <span className={cx('size-1.5 rounded-full', ok ? 'bg-success' : 'bg-warning')} />
       {text}
     </span>
@@ -105,5 +105,5 @@ function Status({ ok, text }) {
 }
 
 function Path({ value }) {
-  return <code className="block max-w-[340px] truncate rounded bg-raised px-2 py-1 font-mono text-[11px] text-fg-2" title={value}>{value}</code>;
+  return <code className="block max-w-[340px] truncate rounded bg-raised px-2 py-1 font-mono text-[12px] text-fg-2" title={value}>{value}</code>;
 }

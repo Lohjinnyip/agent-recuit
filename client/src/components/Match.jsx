@@ -31,7 +31,7 @@ export function MatchRing({ score, size = 40, className }) {
             />
           )}
         </svg>
-        <span className={cx('tabular absolute font-mono font-medium', size >= 40 ? 'text-xs' : 'text-[10px]', tier ? 'text-fg' : 'text-fg-4')}>
+        <span className={cx('tabular absolute font-mono font-medium', size >= 40 ? 'text-xs' : 'text-[11px]', tier ? 'text-fg' : 'text-fg-4')}>
           {tier ? score : '—'}
         </span>
       </span>

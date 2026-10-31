@@ -49,7 +49,7 @@ export function ActivityChart({ days, height = 188 }) {
             {[0, max / 2, max].map((t) => (
               <g key={t}>
                 <line x1={pad.left} x2={width} y1={y(t)} y2={y(t)} stroke="var(--color-line)" strokeDasharray={t === 0 ? undefined : '2 4'} />
-                <text x={pad.left - 8} y={y(t)} dy="0.32em" textAnchor="end" className="fill-fg-4 font-mono text-[10px]">
+                <text x={pad.left - 8} y={y(t)} dy="0.32em" textAnchor="end" className="fill-fg-4 font-mono text-[11px]">
                   {t}
                 </text>
               </g>
@@ -73,7 +73,7 @@ export function ActivityChart({ days, height = 188 }) {
                     return <rect key={s.key} x={cx - barW / 2} y={y(top) + gap} width={barW} height={Math.max(1, h)} rx={isTop ? 2 : 0} fill={s.color} />;
                   })}
                   {(days.length - 1 - i) % 7 === 0 && (
-                    <text x={cx} y={height - 6} textAnchor={i === days.length - 1 ? "end" : "middle"} className="fill-fg-4 font-mono text-[10px]">
+                    <text x={cx} y={height - 6} textAnchor={i === days.length - 1 ? "end" : "middle"} className="fill-fg-4 font-mono text-[11px]">
                       {dayLabel(d.date, { day: 'numeric', month: 'short' })}
                     </text>
                   )}
@@ -138,13 +138,13 @@ export function Funnel({ funnel }) {
       {stages.map((s, i) => (
         <li key={s.label}>
           {i > 0 && (
-            <div className="flex items-center gap-2 py-1.5 pl-px text-[11px] text-fg-4">
+            <div className="flex items-center gap-2 py-1.5 pl-px text-[12px] text-fg-4">
               <span className="h-3 w-px bg-line-strong" />
               <span className="tabular font-mono">{stages[i - 1].value ? `${pct(s.value, stages[i - 1].value)}%` : '—'}</span>
               <span>converted</span>
             </div>
           )}
-          <div className="flex items-baseline justify-between text-[13px]">
+          <div className="flex items-baseline justify-between text-[14px]">
             <span className="text-fg-2">{s.label}</span>
             <span className="tabular font-mono text-fg">{s.value}</span>
           </div>

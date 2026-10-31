@@ -23,14 +23,14 @@ const MD = {
   p: (p) => <p className="my-2.5 first:mt-0 last:mb-0" {...p} />,
   ul: (p) => <ul className="my-2.5 list-disc space-y-1 pl-5 marker:text-fg-4" {...p} />,
   ol: (p) => <ol className="my-2.5 list-decimal space-y-1 pl-5 marker:text-fg-4" {...p} />,
-  h1: (p) => <h3 className="mt-4 mb-2 text-[15px] font-semibold text-fg" {...p} />,
-  h2: (p) => <h3 className="mt-4 mb-2 text-[15px] font-semibold text-fg" {...p} />,
-  h3: (p) => <h4 className="mt-4 mb-1.5 text-[14px] font-semibold text-fg" {...p} />,
+  h1: (p) => <h3 className="mt-4 mb-2 text-[16px] font-semibold text-fg" {...p} />,
+  h2: (p) => <h3 className="mt-4 mb-2 text-[16px] font-semibold text-fg" {...p} />,
+  h3: (p) => <h4 className="mt-4 mb-1.5 text-[15px] font-semibold text-fg" {...p} />,
   strong: (p) => <strong className="font-semibold text-fg" {...p} />,
   a: (p) => <a className="text-accent-fg underline underline-offset-2" target="_blank" rel="noreferrer" {...p} />,
   code: (p) => <code className="rounded bg-raised px-1 py-0.5 font-mono text-[12px] text-fg" {...p} />,
   blockquote: (p) => <blockquote className="my-2.5 border-l-2 border-line-strong pl-3 text-fg-3" {...p} />,
-  table: (p) => <table className="my-3 w-full text-left text-[13px]" {...p} />,
+  table: (p) => <table className="my-3 w-full text-left text-[14px]" {...p} />,
   th: (p) => <th className="border-b border-line-strong py-1.5 pr-3 font-medium text-fg" {...p} />,
   td: (p) => <td className="border-b border-line py-1.5 pr-3 align-top" {...p} />,
 };
@@ -132,8 +132,8 @@ export default function Advisor() {
           {empty && (
             <div className="pt-4">
               <Eyebrow>Career advisor</Eyebrow>
-              <h2 className="mt-2 text-[28px] font-semibold tracking-[-0.02em] text-fg">An honest second opinion</h2>
-              <p className="mt-2 max-w-lg text-[14px] leading-relaxed text-fg-2">
+              <h2 className="mt-2 text-[30px] font-semibold tracking-[-0.02em] text-fg">An honest second opinion</h2>
+              <p className="mt-2 max-w-lg text-[15px] leading-relaxed text-fg-2">
                 Knows your master profile and every role in your tracker. Answers like a hiring manager: specific, realistic, no false
                 encouragement.
               </p>
@@ -142,7 +142,7 @@ export default function Advisor() {
                   <li key={tag}>
                     <button
                       onClick={() => send(prompt)}
-                      className="group grid w-full grid-cols-[110px_1fr] gap-4 py-3 text-left text-[13px] transition-colors hover:bg-raised/30"
+                      className="group grid w-full grid-cols-[110px_1fr] gap-4 py-3 text-left text-[14px] transition-colors hover:bg-raised/30"
                     >
                       <span className="text-fg-3">{tag}</span>
                       <span className="text-fg-2 transition-colors group-hover:text-fg">{prompt}</span>
@@ -157,7 +157,7 @@ export default function Advisor() {
             {messages.map((m) =>
               m.role === 'user' ? (
                 <div key={m.id} className="flex justify-end">
-                  <div className="max-w-[85%] rounded-lg border border-line-strong bg-raised px-3.5 py-2.5 text-[14px] leading-relaxed whitespace-pre-wrap text-fg">
+                  <div className="max-w-[85%] rounded-lg border border-line-strong bg-raised px-3.5 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap text-fg">
                     {m.content}
                   </div>
                 </div>
@@ -168,7 +168,7 @@ export default function Advisor() {
                     Advisor
                   </div>
                   {m.content ? (
-                    <div className="text-[14px] leading-[1.7] text-fg-2">
+                    <div className="text-[15px] leading-[1.7] text-fg-2">
                       <ReactMarkdown remarkPlugins={[remarkGfm]} components={MD}>
                         {m.content}
                       </ReactMarkdown>
@@ -207,7 +207,7 @@ export default function Advisor() {
                 }
               }}
               placeholder="Ask about your roles, resume, interviews…"
-              className="max-h-[200px] flex-1 resize-none bg-transparent px-2 py-1.5 text-[14px] text-fg outline-none placeholder:text-fg-4"
+              className="max-h-[200px] flex-1 resize-none bg-transparent px-2 py-1.5 text-[15px] text-fg outline-none placeholder:text-fg-4"
             />
             {streaming ? (
               <button type="button" onClick={() => abortRef.current?.abort()} className="grid size-8 place-items-center rounded-md bg-raised text-fg transition-colors hover:bg-line-strong" aria-label="Stop">
@@ -224,7 +224,7 @@ export default function Advisor() {
               </button>
             )}
           </div>
-          <p className="mt-2 flex items-center gap-1.5 text-[11px] text-fg-4">
+          <p className="mt-2 flex items-center gap-1.5 text-[12px] text-fg-4">
             <Kbd>↵</Kbd> send · <Kbd>⇧</Kbd>
             <Kbd>↵</Kbd> new line · Replies can be wrong; check facts that matter.
           </p>

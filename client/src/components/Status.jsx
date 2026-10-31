@@ -15,7 +15,7 @@ export function StatusDot({ status, className }) {
 
 export function StatusLabel({ status, className }) {
   return (
-    <span className={cx('inline-flex items-center gap-2 whitespace-nowrap text-[13px] text-fg-2', className)}>
+    <span className={cx('inline-flex items-center gap-2 whitespace-nowrap text-[14px] text-fg-2', className)}>
       <StatusDot status={status} />
       {status}
     </span>

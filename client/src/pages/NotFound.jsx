@@ -7,8 +7,8 @@ export default function NotFound() {
     <Page title="Not found" width="max-w-[640px]">
       <div className="py-20">
         <Eyebrow>404</Eyebrow>
-        <h2 className="mt-2 text-[28px] font-semibold tracking-[-0.02em] text-fg">This page doesn't exist</h2>
-        <p className="mt-2 text-[14px] text-fg-2">The link may be outdated, or the role was deleted.</p>
+        <h2 className="mt-2 text-[30px] font-semibold tracking-[-0.02em] text-fg">This page doesn't exist</h2>
+        <p className="mt-2 text-[15px] text-fg-2">The link may be outdated, or the role was deleted.</p>
         <Link to="/" className="mt-6 inline-block">
           <Button>Back to Overview</Button>
         </Link>
