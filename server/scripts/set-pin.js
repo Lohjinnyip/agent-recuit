@@ -1,9 +1,6 @@
 // Set or change the PIN for the Login details page.
 //   npm run set-pin -w server -- <pin>
-// Writes a scrypt hash of the PIN (never the PIN itself) to server/.env, and creates the
-// encryption key VAULT_KEY the first time. The key is never replaced: changing it would make
-// saved entries unreadable.
-import crypto from 'node:crypto';
+// Writes a scrypt hash of the PIN (never the PIN itself) to server/.env.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,15 +15,7 @@ if (!/^\d{4,8}$/.test(pin || '')) {
 const envPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.env');
 let env = fs.existsSync(envPath) ? fs.readFileSync(envPath, 'utf8') : '';
 
-function setVar(name, value) {
-  const line = `${name}=${value}`;
-  const re = new RegExp(`^${name}=.*$`, 'm');
-  env = re.test(env) ? env.replace(re, line) : `${env.replace(/\s*$/, '')}\n${line}\n`;
-}
-
-if (!/^# Login details/m.test(env)) env = `${env.replace(/\s*$/, '')}\n\n# Login details page (PIN stored as a scrypt hash; key encrypts saved entries)\n`;
-setVar('VAULT_PIN_HASH', hashPassword(pin));
-const hasKey = /^VAULT_KEY=.+$/m.test(env);
-if (!hasKey) setVar('VAULT_KEY', crypto.randomBytes(32).toString('base64'));
+const line = `VAULT_PIN_HASH=${hashPassword(pin)}`;
+env = /^VAULT_PIN_HASH=.*$/m.test(env) ? env.replace(/^VAULT_PIN_HASH=.*$/m, line) : `${env.replace(/\s*$/, '')}\n${line}\n`;
 fs.writeFileSync(envPath, env);
-console.log(`PIN set.${hasKey ? '' : ' New VAULT_KEY created.'} Copy VAULT_PIN_HASH${hasKey ? '' : ' and VAULT_KEY'} to Vercel too.`);
+console.log('PIN set. Copy VAULT_PIN_HASH to Vercel too, then redeploy.');

@@ -10,7 +10,7 @@ import documentsRouter from './routes/documents.js';
 import authRouter, { requireAuth } from './routes/auth.js';
 import huntRouter from './routes/hunt.js';
 import cronRouter from './routes/cron.js';
-import vaultRouter from './routes/vault.js';
+import loginsRouter from './routes/logins.js';
 
 // The Express app, shared by the local server (index.js) and the Vercel function (api/index.js).
 const app = express();
@@ -40,7 +40,7 @@ app.use('/api/discover', discoverRouter);
 app.use('/api/ai', aiRouter);
 app.use('/api/documents', documentsRouter);
 app.use('/api/hunt', huntRouter);
-app.use('/api/vault', vaultRouter);
+app.use('/api/logins', loginsRouter);
 
 app.use((err, _req, res, _next) => {
   if (!err.status || err.status >= 500) console.error(err);
