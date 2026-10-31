@@ -1,45 +1,67 @@
 import OpenAI from 'openai';
-import { config, hasOpenAI } from '../config.js';
+import { config, hasAI } from '../config.js';
 
+// The OpenAI SDK is used as a generic chat-completions client; config.ai decides
+// which provider it talks to (Google Gemini by default).
 let client;
+const { ai } = config;
 
 export function httpError(status, message, code) {
   return Object.assign(new Error(message), { status, code });
 }
 
 function getClient() {
-  if (!hasOpenAI()) throw httpError(503, 'OpenAI is not configured. Add OPENAI_API_KEY to server/.env.', 'NO_OPENAI');
-  client ??= new OpenAI({ apiKey: config.openaiApiKey, baseURL: config.openaiBaseUrl });
+  if (!hasAI()) throw httpError(503, `${ai.label} is not configured. Add ${ai.keyName} to server/.env.`, 'NO_AI');
+  client ??= new OpenAI({ apiKey: ai.apiKey, baseURL: ai.baseURL });
   return client;
 }
 
-// Turn OpenAI SDK errors into messages a user can act on.
+// Gemini 3 models think before answering; a low effort keeps scoring fast and within free-tier limits.
+const extraParams = () => (ai.provider === 'gemini' ? { reasoning_effort: 'low' } : {});
+
+// Turn provider errors into messages a user can act on.
 function friendly(err) {
-  if (err.status === 429 && (err.code === 'insufficient_quota' || err.code === 'credit_balance_exhausted' || err.type === 'insufficient_quota')) {
-    return httpError(402, 'Your OpenAI account has no credits. Add credits at platform.openai.com/settings/organization/billing, then try again.', 'NO_CREDITS');
+  if (err.code && !err.error) return err; // already one of our own errors
+  const msg = `${err.message || ''} ${JSON.stringify(err.error || '')}`;
+  if (err.status === 429 && /insufficient_quota|credit_balance|billing/i.test(msg)) {
+    return httpError(402, `Your ${ai.label} account has no credits or quota left.`, 'NO_CREDITS');
   }
-  if (err.status === 429) return httpError(429, 'OpenAI rate limit reached. Wait a moment and try again.', 'RATE_LIMIT');
-  if (err.status === 401) return httpError(401, 'OpenAI rejected the API key. Check OPENAI_API_KEY in server/.env.', 'BAD_KEY');
-  if (err.status) return httpError(502, `OpenAI error: ${err.message}`, 'OPENAI_ERROR');
+  if (err.status === 429) {
+    return httpError(429, `${ai.label} rate limit reached (free tiers allow a limited number of requests per minute and per day). Wait a minute and try again.`, 'RATE_LIMIT');
+  }
+  if (err.status === 401 || err.status === 403 || /API[_ ]KEY[_ ]INVALID|api key not valid/i.test(msg)) {
+    return httpError(401, `${ai.label} rejected the API key. Check ${ai.keyName} in server/.env.`, 'BAD_KEY');
+  }
+  if (err.status === 404) return httpError(502, `${ai.label} does not recognise the model "${ai.model}". Set a valid model in server/.env.`, 'BAD_MODEL');
+  if (err.status) return httpError(502, `${ai.label} error: ${err.message}`, 'AI_ERROR');
   return err;
 }
 
-/** Ask for JSON that must match `schema` (OpenAI strict structured outputs). */
+// Some providers wrap JSON in ```json fences even in JSON mode.
+function parseJson(text) {
+  const cleaned = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  return JSON.parse(cleaned);
+}
+
+/** Ask for JSON that must match `schema` (structured outputs). */
 export async function structured({ name, schema, system, user, temperature = 0.2 }) {
   try {
     const res = await getClient().chat.completions.create({
-      model: config.openaiModel,
+      model: ai.model,
       temperature,
       messages: [
         { role: 'system', content: system },
         { role: 'user', content: user },
       ],
       response_format: { type: 'json_schema', json_schema: { name, strict: true, schema } },
+      ...extraParams(),
     });
     const message = res.choices[0].message;
     if (message.refusal) throw httpError(422, `The model declined: ${message.refusal}`, 'REFUSED');
-    return JSON.parse(message.content);
+    if (!message.content) throw httpError(502, `${ai.label} returned an empty response. Try again.`, 'AI_ERROR');
+    return parseJson(message.content);
   } catch (err) {
+    if (err instanceof SyntaxError) throw httpError(502, `${ai.label} returned malformed JSON. Try again.`, 'AI_ERROR');
     throw friendly(err);
   }
 }
@@ -48,7 +70,7 @@ export async function structured({ name, schema, system, user, temperature = 0.2
 export async function* streamChat(messages, { temperature = 0.4 } = {}) {
   let stream;
   try {
-    stream = await getClient().chat.completions.create({ model: config.openaiModel, temperature, messages, stream: true });
+    stream = await getClient().chat.completions.create({ model: ai.model, temperature, messages, stream: true, ...extraParams() });
   } catch (err) {
     throw friendly(err);
   }
@@ -58,11 +80,11 @@ export async function* streamChat(messages, { temperature = 0.4 } = {}) {
   }
 }
 
-/** Cheapest possible request, used by Settings to verify key + billing. */
+/** Smallest possible request, used by Settings to verify the key and model. */
 export async function ping() {
   try {
-    await getClient().chat.completions.create({ model: config.openaiModel, max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] });
-    return { ok: true, model: config.openaiModel };
+    await getClient().chat.completions.create({ model: ai.model, messages: [{ role: 'user', content: 'Reply with OK.' }], ...extraParams() });
+    return { ok: true, provider: ai.label, model: ai.model };
   } catch (err) {
     throw friendly(err);
   }

@@ -1,9 +1,10 @@
 // Map API error codes from the AI routes to short, actionable toasts.
 const TITLES = {
-  NO_CREDITS: 'OpenAI account has no credits',
-  NO_OPENAI: 'OpenAI is not connected',
-  BAD_KEY: 'OpenAI rejected the API key',
-  RATE_LIMIT: 'OpenAI is rate limiting',
+  NO_CREDITS: 'AI account has no quota left',
+  NO_AI: 'AI is not connected',
+  BAD_KEY: 'AI provider rejected the API key',
+  BAD_MODEL: 'AI model not found',
+  RATE_LIMIT: 'AI rate limit reached',
   NO_DESCRIPTION: 'Job description needed',
 };
 

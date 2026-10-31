@@ -195,7 +195,7 @@ function Recommended({ stats, className }) {
 function Signals({ stats, profile }) {
   const setup = [
     { done: !!profile, label: 'Master profile loaded', href: '/profile' },
-    { done: stats.setup.openai, label: 'OpenAI connected', href: '/settings' },
+    { done: stats.setup.ai, label: `${stats.setup.aiProvider} connected`, href: '/settings' },
     { done: stats.setup.jobSearch, label: 'Job discovery connected', href: '/settings' },
     { done: stats.totals.discovered > 0, label: 'First role tracked', href: '/jobs?add=1' },
   ];

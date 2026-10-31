@@ -1,5 +1,5 @@
 // All requests go through the Vite proxy to the Express API.
-// The OpenAI key lives only on the server; the browser never sees it.
+// AI provider keys live only on the server; the browser never sees it.
 export async function api(path, options = {}) {
   const res = await fetch(`/api${path}`, {
     headers: { 'Content-Type': 'application/json' },

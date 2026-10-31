@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import path from 'node:path';
 import { db } from '../db/index.js';
-import { config, hasJobSearch, hasOpenAI } from '../config.js';
+import { config, hasAI, hasJobSearch } from '../config.js';
 
 const router = Router();
 
@@ -13,8 +13,7 @@ router.get('/', (_req, res) => {
     databasePath: path.join(config.dataDir, 'recruiter.db'),
     profilePath: path.join(config.dataDir, 'profile.json'),
     jobs,
-    openai: hasOpenAI() ? 'configured' : 'missing OPENAI_API_KEY',
-    model: config.openaiModel,
+    ai: { provider: config.ai.label, configured: hasAI(), keyName: config.ai.keyName, model: config.ai.model },
     jobSearch: hasJobSearch() ? 'configured' : 'missing RAPIDAPI_KEY',
   });
 });

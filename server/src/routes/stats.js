@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { db, STATUSES } from '../db/index.js';
-import { hasJobSearch, hasOpenAI } from '../config.js';
+import { config, hasAI, hasJobSearch } from '../config.js';
 
 const router = Router();
 
@@ -125,7 +125,7 @@ router.get('/', (_req, res) => {
     recentJobs,
     upcomingInterviews,
     signals: signals(totals),
-    setup: { openai: hasOpenAI(), jobSearch: hasJobSearch() },
+    setup: { ai: hasAI(), aiProvider: config.ai.label, jobSearch: hasJobSearch() },
   });
 });
 

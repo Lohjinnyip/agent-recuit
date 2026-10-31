@@ -8,11 +8,11 @@ export default function Settings() {
   const { data: h, error } = useApi('/health');
   const [test, setTest] = useState({ state: 'idle', message: '' });
 
-  async function testOpenAI() {
+  async function testAI() {
     setTest({ state: 'loading', message: '' });
     try {
-      const { model } = await api('/ai/ping', { method: 'POST' });
-      setTest({ state: 'ok', message: `Working · ${model} responded` });
+      const { provider, model } = await api('/ai/ping', { method: 'POST' });
+      setTest({ state: 'ok', message: `Working · ${provider} ${model} responded` });
     } catch (err) {
       setTest({ state: 'error', message: err.message });
     }
@@ -25,12 +25,12 @@ export default function Settings() {
       <ErrorNote message={error} className="mb-6" />
 
       <Section title="Connections" description="Keys live in server/.env and never reach the browser.">
-        <Item label="OpenAI" hint="Match scoring, tailoring, cover letters and the advisor.">
+        <Item label={h ? `AI · ${h.ai.provider}` : 'AI'} hint="Match scoring, tailoring, cover letters and the advisor.">
           {h ? (
             <div className="flex items-center gap-3">
-              <Status ok={h.openai === 'configured'} text={h.openai === 'configured' ? `Key set · ${h.model}` : 'Add OPENAI_API_KEY'} />
-              {h.openai === 'configured' && (
-                <Button size="sm" loading={test.state === 'loading'} onClick={testOpenAI}>
+              <Status ok={h.ai.configured} text={h.ai.configured ? `Key set · ${h.ai.model}` : `Add ${h.ai.keyName}`} />
+              {h.ai.configured && (
+                <Button size="sm" loading={test.state === 'loading'} onClick={testAI}>
                   Test
                 </Button>
               )}
