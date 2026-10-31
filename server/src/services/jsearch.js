@@ -1,4 +1,5 @@
 import { config } from '../config.js';
+import { recordRapidApiQuota } from './usage.js';
 
 // JSearch (RapidAPI) aggregates Google for Jobs listings through a licensed API, so we never
 // scrape job boards directly. Uses the v2 endpoint (/search-v2); the original /search was retired.
@@ -94,6 +95,7 @@ export async function searchJobs({ query, location: where, mode, experience: lev
       headers: { 'x-rapidapi-key': config.rapidApiKey, 'x-rapidapi-host': HOST },
       signal: AbortSignal.timeout(30000),
     });
+    recordRapidApiQuota('jsearch', res.headers);
     if (!res.ok) {
       const detail =
         res.status === 429 ? 'Monthly JSearch quota reached (free plan: 200 searches/month).'

@@ -5,6 +5,7 @@ import { Page } from '../components/Layout.jsx';
 import { Button, Empty, ErrorNote, Eyebrow, Kbd, Panel, Segmented, Select, Skeleton, cx } from '../components/ui.jsx';
 import { MatchRing } from '../components/Match.jsx';
 import CompanyMark from '../components/CompanyMark.jsx';
+import HuntPanel from '../components/HuntPanel.jsx';
 import { useApi } from '../hooks/useApi.js';
 import { useToast } from '../components/Toast.jsx';
 import { api } from '../api/client.js';
@@ -79,11 +80,16 @@ export default function Discover() {
   return (
     <Page title="Job Discovery" width="max-w-[1080px]">
       <div className="mb-8">
-        <Eyebrow>Search</Eyebrow>
+        <Eyebrow>Job Discovery</Eyebrow>
         <h2 className="mt-2 text-[30px] font-semibold tracking-[-0.02em] text-fg">Find roles that fit</h2>
-        <p className="mt-1.5 max-w-xl text-[15px] text-fg-2">
-          Live listings from Google for Jobs (including postings from LinkedIn, JobStreet and Indeed), fetched through a licensed API.
-        </p>
+        <p className="mt-1.5 max-w-xl text-[15px] text-fg-2">Let the hunt do the searching, or look for something specific below.</p>
+      </div>
+
+      <HuntPanel />
+
+      <div className="mb-4">
+        <h3 className="text-[15px] font-medium text-fg">Search manually</h3>
+        <p className="mt-0.5 text-[14px] text-fg-3">Live listings from Google for Jobs through a licensed API. Save the ones you want to track.</p>
       </div>
 
       <form onSubmit={search} className="rounded-xl border border-line-strong bg-surface p-1.5 shadow-[0_1px_0_rgb(255_255_255/0.03)_inset] transition-colors focus-within:border-[#3a3a42]">

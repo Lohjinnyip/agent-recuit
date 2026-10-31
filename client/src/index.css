@@ -103,6 +103,15 @@
   }
 }
 
+/* Indeterminate progress bar for the job hunt */
+.hunt-progress {
+  animation: hunt-slide 1.4s ease-in-out infinite;
+}
+@keyframes hunt-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+
 /* Faint engineering grid behind the sign-in brand panel, fading toward the edges */
 .login-grid {
   background-image:

@@ -3,12 +3,11 @@ import { db } from '../db/index.js';
 import { loadProfile } from '../services/profile.js';
 import { httpError, ping, streamChat, structured } from '../services/ai.js';
 import { buildTailoredResume, keywordCoverage, profileText, resumeText } from '../services/tailoring.js';
-import { categoryFor, matchPrompt } from '../prompts/match.js';
 import { coverLetterPrompt, tailorPrompt } from '../prompts/tailor.js';
 import { advisorSystemPrompt } from '../prompts/advisor.js';
+import { MIN_DESCRIPTION, scoreJob } from '../services/matching.js';
 
 const router = Router();
-const MIN_DESCRIPTION = 80;
 const BATCH_LIMIT = 10;
 const ADVISOR_HISTORY = 20;
 const BATCH_SPACING_MS = 8_000;
@@ -23,17 +22,6 @@ function jobForAI(id) {
     throw httpError(400, 'This role needs the full job description before the AI can work with it. Paste it into the role first.', 'NO_DESCRIPTION');
   }
   return job;
-}
-
-async function scoreJob(job, profile) {
-  const result = await structured(matchPrompt(profile, job));
-  const score = Math.max(0, Math.min(100, Math.round(result.score)));
-  const analysis = { ...result, score, category: categoryFor(score) };
-  db.prepare(`
-    INSERT INTO matches (job_id, score, category, result_json, created_at) VALUES (?, ?, ?, ?, datetime('now'))
-    ON CONFLICT(job_id) DO UPDATE SET score = excluded.score, category = excluded.category, result_json = excluded.result_json, created_at = excluded.created_at
-  `).run(job.id, score, analysis.category, JSON.stringify(analysis));
-  return analysis;
 }
 
 function saveDocument(jobId, kind, content) {

@@ -9,6 +9,8 @@ import discoverRouter from './routes/discover.js';
 import aiRouter from './routes/ai.js';
 import documentsRouter from './routes/documents.js';
 import authRouter, { requireAuth } from './routes/auth.js';
+import huntRouter from './routes/hunt.js';
+import { scheduleDailyHunt } from './services/hunt.js';
 
 const app = express();
 
@@ -33,6 +35,7 @@ app.use('/api/profile', profileRouter);
 app.use('/api/discover', discoverRouter);
 app.use('/api/ai', aiRouter);
 app.use('/api/documents', documentsRouter);
+app.use('/api/hunt', huntRouter);
 
 app.use((err, _req, res, _next) => {
   if (!err.status || err.status >= 500) console.error(err);
@@ -47,4 +50,5 @@ app.listen(config.port, process.env.HOST || '127.0.0.1', (err) => {
     process.exit(1);
   }
   console.log(`API running on http://localhost:${config.port}`);
+  scheduleDailyHunt();
 });

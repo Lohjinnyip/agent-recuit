@@ -1,5 +1,6 @@
 import OpenAI from 'openai';
 import { config, hasAI } from '../config.js';
+import { countAiRequest } from './usage.js';
 
 // The OpenAI SDK is used as a generic chat-completions client; config.ai decides
 // which provider it talks to (Google Gemini by default).
@@ -26,6 +27,7 @@ const isOverloaded = (err) => err.status === 503 || /high demand|overloaded|UNAV
 async function withFallback(request) {
   let lastError;
   for (const model of MODELS) {
+    countAiRequest();
     try {
       return { result: await request(model), model };
     } catch (err) {
