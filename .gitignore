@@ -5,6 +5,11 @@ node_modules/
 .env
 .env.*
 !.env.example
+# MCP connector config holds API keys (RapidAPI etc.)
+.mcp.json
+# Local tool state
+.vercel/
+.claude/
 
 # Personal data (resume, database, generated PDFs)
 server/data/*
