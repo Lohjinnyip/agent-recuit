@@ -6,7 +6,8 @@
   "main": "src/index.js",
   "scripts": {
     "dev": "node --watch-path=./src --watch-path=./.env --disable-warning=ExperimentalWarning src/index.js",
-    "start": "node --disable-warning=ExperimentalWarning src/index.js"
+    "start": "node --disable-warning=ExperimentalWarning src/index.js",
+    "set-password": "node --disable-warning=ExperimentalWarning scripts/set-password.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

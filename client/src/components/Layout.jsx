@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { FileText, Kanban, LayoutGrid, Menu as MenuIcon, Search, Settings, Sparkles, UserRound, X } from 'lucide-react';
+import { FileText, Kanban, LayoutGrid, LogOut, Menu as MenuIcon, Search, Settings, Sparkles, UserRound, X } from 'lucide-react';
 import { useApi } from '../hooks/useApi.js';
-import { cx } from './ui.jsx';
+import { useAuth } from './AuthGate.jsx';
+import { Tooltip, cx } from './ui.jsx';
 import { initials } from '../lib/format.js';
 
 const NAV = [
@@ -48,6 +49,7 @@ export default function Layout() {
 function Sidebar({ open, onClose, pathname }) {
   const { data: health, reload } = useApi('/health');
   const { data: profile } = useApi('/profile');
+  const { user, signOut } = useAuth();
 
   // Keep the counts fresh as the user moves around.
   useEffect(() => {
@@ -102,15 +104,22 @@ function Sidebar({ open, onClose, pathname }) {
       </nav>
 
       {profile && (
-        <NavLink to="/profile" className="m-2.5 flex items-center gap-2.5 rounded-md p-2 transition-colors hover:bg-raised">
-          <span className="grid size-7 shrink-0 place-items-center rounded-full border border-line-strong bg-raised text-[12px] font-medium text-fg-2">
-            {initials(profile.name)}
-          </span>
-          <span className="min-w-0 leading-tight">
-            <span className="block truncate text-[14px] font-medium text-fg">{profile.name}</span>
-            <span className="block truncate text-[12px] text-fg-3">{profile.email}</span>
-          </span>
-        </NavLink>
+        <div className="m-2.5 flex items-center gap-1">
+          <NavLink to="/profile" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md p-2 transition-colors hover:bg-raised">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full border border-line-strong bg-raised text-[12px] font-medium text-fg-2">
+              {initials(profile.name)}
+            </span>
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-[14px] font-medium text-fg">{profile.name}</span>
+              <span className="block truncate text-[12px] text-fg-3">Signed in as {user?.username}</span>
+            </span>
+          </NavLink>
+          <Tooltip label="Sign out">
+            <button onClick={signOut} aria-label="Sign out" className="grid size-8 place-items-center rounded-md text-fg-3 transition-colors hover:bg-raised hover:text-fg">
+              <LogOut className="size-4" strokeWidth={1.75} />
+            </button>
+          </Tooltip>
+        </div>
       )}
     </aside>
   );

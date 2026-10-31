@@ -7,7 +7,7 @@ import { Button, Eyebrow, Kbd, Skeleton, cx } from '../components/ui.jsx';
 import Modal from '../components/Modal.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { useApi } from '../hooks/useApi.js';
-import { api } from '../api/client.js';
+import { api, signalAuthRequired } from '../api/client.js';
 import { aiErrorToast } from '../lib/aiErrors.js';
 
 const SUGGESTIONS = [
@@ -77,6 +77,7 @@ export default function Advisor() {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
+        if (data.code === 'AUTH_REQUIRED') signalAuthRequired();
         throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { code: data.code });
       }
       const reader = res.body.getReader();

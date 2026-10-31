@@ -8,11 +8,23 @@ import profileRouter from './routes/profile.js';
 import discoverRouter from './routes/discover.js';
 import aiRouter from './routes/ai.js';
 import documentsRouter from './routes/documents.js';
+import authRouter, { requireAuth } from './routes/auth.js';
 
 const app = express();
 
+app.disable('x-powered-by');
 app.use(cors({ origin: 'http://localhost:5173' }));
 app.use(express.json({ limit: '2mb' }));
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'same-origin');
+  next();
+});
+
+// Sign-in endpoints are public; every other /api route requires a valid session.
+app.use('/api/auth', authRouter);
+app.use('/api', requireAuth);
 
 app.use('/api/health', healthRouter);
 app.use('/api/jobs', jobsRouter);
@@ -28,7 +40,8 @@ app.use((err, _req, res, _next) => {
   res.status(err.status || 500).json({ error: err.message || 'Server error', code: err.code });
 });
 
-app.listen(config.port, (err) => {
+// Listen on this computer only unless HOST says otherwise.
+app.listen(config.port, process.env.HOST || '127.0.0.1', (err) => {
   if (err) {
     console.error(`Could not start API on port ${config.port}: ${err.message}`);
     process.exit(1);
