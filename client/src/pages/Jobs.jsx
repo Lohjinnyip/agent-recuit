@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ExternalLink, Kanban, ListFilter, Plus, Rows3, Search, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ExternalLink, Kanban, ListFilter, Plus, Rows3, Search, Sparkles, X } from 'lucide-react';
+import { aiErrorToast } from '../lib/aiErrors.js';
 import { Page } from '../components/Layout.jsx';
 import { Button, Empty, ErrorNote, Input, Segmented, Skeleton, Tooltip, cx } from '../components/ui.jsx';
 import { StatusDot, StatusMenu } from '../components/Status.jsx';
@@ -26,7 +27,8 @@ const COLUMNS = [
 const TONE_TEXT = { warning: 'text-warning', success: 'text-success', muted: 'text-fg-4' };
 
 export default function Jobs() {
-  const { data: jobs, error, loading, setData } = useApi('/jobs');
+  const { data: jobs, error, loading, setData, reload } = useApi('/jobs');
+  const [scoring, setScoring] = useState(false);
   const [params, setParams] = useSearchParams();
   const toast = useToast();
   const [query, setQuery] = useState('');
@@ -87,6 +89,21 @@ export default function Jobs() {
   }
 
   const filtersActive = statusFilter || matchFilter || query;
+  const unscored = jobs?.filter((j) => j.score == null && (j.description || '').trim().length >= 80).length ?? 0;
+
+  async function scoreUnscored() {
+    setScoring(true);
+    try {
+      const { scored } = await api('/ai/match-unscored', { method: 'POST' });
+      await reload();
+      toast({ title: `Scored ${scored} role${scored === 1 ? '' : 's'}`, tone: 'success' });
+    } catch (err) {
+      await reload(); // keep any that finished before the error
+      aiErrorToast(toast, err);
+    } finally {
+      setScoring(false);
+    }
+  }
 
   return (
     <Page
@@ -103,6 +120,11 @@ export default function Jobs() {
               { value: 'board', label: 'Board', icon: Kanban },
             ]}
           />
+          {unscored > 0 && (
+            <Button size="sm" icon={Sparkles} loading={scoring} onClick={scoreUnscored}>
+              <span className="hidden sm:inline">{scoring ? 'Scoring…' : `Score ${unscored}`}</span>
+            </Button>
+          )}
           <Button variant="primary" size="sm" icon={Plus} onClick={() => setParam({ add: '1' })}>
             <span className="hidden sm:inline">Add role</span>
           </Button>

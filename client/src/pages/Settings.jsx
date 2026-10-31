@@ -1,9 +1,22 @@
+import { useState } from 'react';
 import { Page } from '../components/Layout.jsx';
-import { ErrorNote, Eyebrow, Skeleton, cx } from '../components/ui.jsx';
+import { Button, ErrorNote, Eyebrow, Skeleton, cx } from '../components/ui.jsx';
 import { useApi } from '../hooks/useApi.js';
+import { api } from '../api/client.js';
 
 export default function Settings() {
   const { data: h, error } = useApi('/health');
+  const [test, setTest] = useState({ state: 'idle', message: '' });
+
+  async function testOpenAI() {
+    setTest({ state: 'loading', message: '' });
+    try {
+      const { model } = await api('/ai/ping', { method: 'POST' });
+      setTest({ state: 'ok', message: `Working · ${model} responded` });
+    } catch (err) {
+      setTest({ state: 'error', message: err.message });
+    }
+  }
 
   return (
     <Page title="Settings" width="max-w-[860px]">
@@ -13,8 +26,22 @@ export default function Settings() {
 
       <Section title="Connections" description="Keys live in server/.env and never reach the browser.">
         <Item label="OpenAI" hint="Match scoring, tailoring, cover letters and the advisor.">
-          {h ? <Status ok={h.openai === 'configured'} text={h.openai === 'configured' ? `Connected · ${h.model}` : 'Add OPENAI_API_KEY'} /> : <Skeleton className="h-4 w-32" />}
+          {h ? (
+            <div className="flex items-center gap-3">
+              <Status ok={h.openai === 'configured'} text={h.openai === 'configured' ? `Key set · ${h.model}` : 'Add OPENAI_API_KEY'} />
+              {h.openai === 'configured' && (
+                <Button size="sm" loading={test.state === 'loading'} onClick={testOpenAI}>
+                  Test
+                </Button>
+              )}
+            </div>
+          ) : (
+            <Skeleton className="h-4 w-32" />
+          )}
         </Item>
+        {test.message && (
+          <div className={cx('px-4 py-3 text-xs leading-relaxed', test.state === 'ok' ? 'text-success' : 'text-[#e48b85]')}>{test.message}</div>
+        )}
         <Item label="Job discovery (JSearch)" hint="Live listings from Google for Jobs via RapidAPI.">
           {h ? <Status ok={h.jobSearch === 'configured'} text={h.jobSearch === 'configured' ? 'Connected' : 'Add RAPIDAPI_KEY'} /> : <Skeleton className="h-4 w-32" />}
         </Item>

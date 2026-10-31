@@ -7,6 +7,8 @@ import { StatusDot, StatusMenu } from '../components/Status.jsx';
 import { MatchRing } from '../components/Match.jsx';
 import CompanyMark from '../components/CompanyMark.jsx';
 import Modal from '../components/Modal.jsx';
+import MatchAnalysis from '../components/MatchAnalysis.jsx';
+import JobDocuments from '../components/JobDocuments.jsx';
 import { useApi } from '../hooks/useApi.js';
 import { useToast } from '../components/Toast.jsx';
 import { api } from '../api/client.js';
@@ -106,19 +108,7 @@ export default function JobDetail() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
-          <Panel>
-            <PanelHeader title="Match analysis" description="Scored against your master profile" />
-            <div className="p-4 text-[13px] leading-relaxed">
-              {job.match ? (
-                <p className="text-fg-2">{job.match.summary}</p>
-              ) : (
-                <p className="text-fg-3">
-                  Not analysed yet. The AI matching stage reads this description, compares it with your profile and explains the score, the gaps and
-                  whether to apply.
-                </p>
-              )}
-            </div>
-          </Panel>
+          <MatchAnalysis job={job} onAnalysed={reload} />
 
           <Panel>
             <PanelHeader title="Job description" />
@@ -133,6 +123,8 @@ export default function JobDetail() {
         </div>
 
         <div className="space-y-4">
+          <JobDocuments job={job} onStatus={(status) => update({ status }, `Moved to ${status}`)} />
+
           <Panel>
             <PanelHeader title="Details" />
             <dl className="divide-y divide-line text-[13px]">

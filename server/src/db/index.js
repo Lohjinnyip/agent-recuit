@@ -74,3 +74,12 @@ function addColumn(table, column, type) {
 addColumn('jobs', 'interview_at', 'TEXT');   // local datetime of the next interview
 addColumn('jobs', 'posted_at', 'TEXT');      // when the employer posted it (discovered jobs)
 addColumn('jobs', 'experience', 'TEXT');     // e.g. "No experience required", "2+ years"
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS advisor_messages (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    role        TEXT NOT NULL,          -- user | assistant
+    content     TEXT NOT NULL,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+`);

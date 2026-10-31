@@ -9,6 +9,7 @@ export const config = {
   openaiApiKey: process.env.OPENAI_API_KEY || '',
   openaiModel: process.env.OPENAI_MODEL || 'gpt-4o-mini',
   rapidApiKey: process.env.RAPIDAPI_KEY || '',
+  openaiBaseUrl: process.env.OPENAI_BASE_URL || undefined, // only for local testing against a mock
   dataDir: path.resolve(here, '..', 'data'),
 };
 

@@ -6,6 +6,8 @@ import jobsRouter from './routes/jobs.js';
 import statsRouter from './routes/stats.js';
 import profileRouter from './routes/profile.js';
 import discoverRouter from './routes/discover.js';
+import aiRouter from './routes/ai.js';
+import documentsRouter from './routes/documents.js';
 
 const app = express();
 
@@ -17,10 +19,13 @@ app.use('/api/jobs', jobsRouter);
 app.use('/api/stats', statsRouter);
 app.use('/api/profile', profileRouter);
 app.use('/api/discover', discoverRouter);
+app.use('/api/ai', aiRouter);
+app.use('/api/documents', documentsRouter);
 
 app.use((err, _req, res, _next) => {
-  console.error(err);
-  res.status(err.status || 500).json({ error: err.message || 'Server error' });
+  if (!err.status || err.status >= 500) console.error(err);
+  if (res.headersSent) return res.end();
+  res.status(err.status || 500).json({ error: err.message || 'Server error', code: err.code });
 });
 
 app.listen(config.port, (err) => {
