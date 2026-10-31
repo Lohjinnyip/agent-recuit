@@ -22,7 +22,7 @@ export function hashPassword(password) {
   return `scrypt$${SCRYPT.N}$${salt.toString('base64')}$${hash.toString('base64')}`;
 }
 
-function verifyPassword(password, stored) {
+export function verifyPassword(password, stored) {
   const [scheme, n, salt, hash] = (stored || '').split('$');
   if (scheme !== 'scrypt' || !salt || !hash) return false;
   const expected = Buffer.from(hash, 'base64');
@@ -54,8 +54,9 @@ export async function attemptLogin({ username = '', password = '', remember = fa
 
 export async function sessionFromToken(token) {
   if (!token) return null;
-  const [row] = await sql`SELECT username FROM sessions WHERE token_hash = ${sha256(token)} AND expires_at > now()`;
-  return row ? { username: row.username } : null;
+  const tokenHash = sha256(token);
+  const [row] = await sql`SELECT username FROM sessions WHERE token_hash = ${tokenHash} AND expires_at > now()`;
+  return row ? { username: row.username, tokenHash } : null;
 }
 
 export async function destroySession(token) {

@@ -8,6 +8,7 @@ import ResumeStudio from './pages/ResumeStudio.jsx';
 import Advisor from './pages/Advisor.jsx';
 import Profile from './pages/Profile.jsx';
 import Settings from './pages/Settings.jsx';
+import LoginDetails from './pages/LoginDetails.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 export default function App() {
@@ -24,6 +25,7 @@ export default function App() {
           <Route path="assistant" element={<Advisor />} />
           <Route path="profile" element={<Profile />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="logins" element={<LoginDetails />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

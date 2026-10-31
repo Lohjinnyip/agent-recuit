@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { FileText, Kanban, LayoutGrid, LogOut, Menu as MenuIcon, Search, Settings, Sparkles, UserRound, X } from 'lucide-react';
+import { FileText, Kanban, KeyRound, LayoutGrid, LogOut, Menu as MenuIcon, Search, Settings, Sparkles, UserRound, X } from 'lucide-react';
 import { useApi } from '../hooks/useApi.js';
 import { useAuth } from './AuthGate.jsx';
 import { Tooltip, cx } from './ui.jsx';
@@ -21,6 +21,7 @@ const NAV = [
     items: [
       { to: '/profile', label: 'My Profile', icon: UserRound },
       { to: '/settings', label: 'Settings', icon: Settings },
+      { to: '/logins', label: 'Login details', icon: KeyRound },
     ],
   },
 ];

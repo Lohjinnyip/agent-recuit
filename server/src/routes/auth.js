@@ -48,7 +48,7 @@ router.post('/logout', async (req, res) => {
 export async function requireAuth(req, res, next) {
   const session = await sessionFromToken(readCookie(req, SESSION_COOKIE));
   if (!session) return res.status(401).json({ error: 'Sign in to continue.', code: 'AUTH_REQUIRED' });
-  req.user = session;
+  req.user = session; // { username, tokenHash }
   next();
 }
 

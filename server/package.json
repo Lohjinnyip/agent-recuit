@@ -8,7 +8,8 @@
     "dev": "node --watch-path=./src --watch-path=./.env src/index.js",
     "start": "node src/index.js",
     "set-password": "node scripts/set-password.js",
-    "push-profile": "node scripts/push-profile.js"
+    "push-profile": "node scripts/push-profile.js",
+    "set-pin": "node scripts/set-pin.js"
   },
   "dependencies": {
     "@vercel/functions": "^2.2.13",
