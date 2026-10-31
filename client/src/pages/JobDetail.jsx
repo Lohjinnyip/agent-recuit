@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ExternalLink, Trash2 } from 'lucide-react';
+import { ArrowLeft, Trash2 } from 'lucide-react';
+import ApplyLink from '../components/ApplyLink.jsx';
+import { extractEmails, mailtoLink, siteName } from '../lib/apply.js';
 import { Page } from '../components/Layout.jsx';
 import { Button, ErrorNote, IconButton, Input, Panel, PanelHeader, Skeleton, Textarea, cx } from '../components/ui.jsx';
 import { StatusDot, StatusMenu } from '../components/Status.jsx';
@@ -22,6 +24,7 @@ export default function JobDetail() {
   const navigate = useNavigate();
   const toast = useToast();
   const { data: job, error, reload } = useApi(`/jobs/${id}`);
+  const { data: profile } = useApi('/profile');
   const [notes, setNotes] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -73,19 +76,13 @@ export default function JobDetail() {
   const next = nextAction(job);
   const tier = matchTier(job.score);
   const meta = [job.location, job.work_mode !== job.location && job.work_mode, job.salary].filter(Boolean);
+  const emails = extractEmails(job.description);
 
   return (
     <Page
       title={back}
       actions={
         <>
-          {job.url && (
-            <a href={job.url} target="_blank" rel="noreferrer">
-              <Button size="sm" icon={ExternalLink}>
-                Open posting
-              </Button>
-            </a>
-          )}
           <IconButton icon={Trash2} label="Delete role" onClick={() => setConfirmDelete(true)} className="hover:text-danger" />
         </>
       }
@@ -96,6 +93,24 @@ export default function JobDetail() {
           <div className="text-[14px] text-fg-2">{job.company}</div>
           <h2 className="mt-0.5 text-2xl font-semibold tracking-[-0.02em] text-fg">{job.title}</h2>
           {meta.length > 0 && <div className="mt-2 text-[14px] text-fg-3">{meta.join('  ·  ')}</div>}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <ApplyLink job={job} variant="primary" onMarkApplied={() => update({ status: 'Applied' }, 'Marked as Applied')} />
+            {emails.map((address) => (
+              <ApplyLink
+                key={address}
+                job={job}
+                variant="secondary"
+                email={{ address, href: mailtoLink(address, job, profile?.name) }}
+                onMarkApplied={() => update({ status: 'Applied' }, 'Marked as Applied')}
+              />
+            ))}
+            {!job.url && emails.length === 0 && (
+              <span className="text-[14px] text-fg-3">No link or email saved. Add the posting URL so you can apply from here.</span>
+            )}
+          </div>
+          {job.url && emails.length === 0 && (
+            <p className="mt-2 text-xs text-fg-4">No recruiter email in this posting. Apply through the {siteName(job.url)} page.</p>
+          )}
         </div>
         <div className="flex items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2">
           <MatchRing score={job.score} size={40} />

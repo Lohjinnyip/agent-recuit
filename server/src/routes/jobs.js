@@ -7,7 +7,10 @@ const EDITABLE = ['company', 'title', 'location', 'work_mode', 'salary', 'url', 
 
 const SELECT_JOBS = `
   SELECT j.*, m.score, m.category,
-    (SELECT MIN(h.created_at) FROM status_history h WHERE h.job_id = j.id AND h.to_status = 'Applied') AS applied_at
+    -- Only while the role is actually at or past the application stage (a status can be undone).
+    CASE WHEN j.status IN ('Applied', 'Interview', 'Rejected', 'No Response') THEN
+      (SELECT MIN(h.created_at) FROM status_history h WHERE h.job_id = j.id AND h.to_status = 'Applied')
+    END AS applied_at
   FROM jobs j LEFT JOIN matches m ON m.job_id = j.id`;
 
 function httpError(status, message) {

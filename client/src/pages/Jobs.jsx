@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ExternalLink, Kanban, ListFilter, Plus, Rows3, Search, Sparkles, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Kanban, ListFilter, Plus, Rows3, Search, Sparkles, X } from 'lucide-react';
 import { aiErrorToast } from '../lib/aiErrors.js';
 import { Page } from '../components/Layout.jsx';
 import { Button, Empty, ErrorNote, Input, Segmented, Skeleton, Tooltip, cx } from '../components/ui.jsx';
@@ -8,6 +8,7 @@ import { StatusDot, StatusMenu } from '../components/Status.jsx';
 import { MatchMeter, MatchRing } from '../components/Match.jsx';
 import Menu from '../components/Menu.jsx';
 import CompanyMark from '../components/CompanyMark.jsx';
+import ApplyLink from '../components/ApplyLink.jsx';
 import AddJobModal from '../components/AddJobModal.jsx';
 import { useApi } from '../hooks/useApi.js';
 import { useToast } from '../components/Toast.jsx';
@@ -265,7 +266,7 @@ function Table({ jobs, sortKey, sortDir, onSort, onStatus }) {
                   )}
                 </th>
               ))}
-              <th className="w-12 pr-4" />
+              <th className="h-9 w-32 pr-4 text-left text-xs font-normal text-fg-3">Apply</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -296,14 +297,8 @@ function Table({ jobs, sortKey, sortDir, onSort, onStatus }) {
                     <MatchMeter score={job.score} />
                   </td>
                   <td className={cx('truncate px-3 text-xs', TONE_TEXT[next.tone] || 'text-fg-2')}>{next.label}</td>
-                  <td className="pr-4 text-right" onClick={(e) => e.stopPropagation()}>
-                    {job.url && (
-                      <Tooltip label="Open posting">
-                        <a href={job.url} target="_blank" rel="noreferrer" className="inline-grid size-7 place-items-center rounded-md text-fg-4 opacity-0 transition hover:bg-raised hover:text-fg group-hover:opacity-100 focus:opacity-100">
-                          <ExternalLink className="size-3.5" />
-                        </a>
-                      </Tooltip>
-                    )}
+                  <td className="pr-4" onClick={(e) => e.stopPropagation()}>
+                    <ApplyLink job={job} onMarkApplied={() => onStatus(job, 'Applied')} />
                   </td>
                 </tr>
               );
@@ -328,8 +323,9 @@ function Table({ jobs, sortKey, sortDir, onSort, onStatus }) {
               </Link>
               <div className="mt-2 flex items-center justify-between gap-3 pl-11">
                 <StatusMenu value={job.status} onChange={(s) => onStatus(job, s)} />
-                <span className={cx('truncate text-xs', TONE_TEXT[next.tone] || 'text-fg-3')}>{next.label}</span>
+                <ApplyLink job={job} onMarkApplied={() => onStatus(job, 'Applied')} />
               </div>
+              <div className={cx('mt-1 truncate pl-11 text-xs', TONE_TEXT[next.tone] || 'text-fg-3')}>{next.label}</div>
             </li>
           );
         })}
