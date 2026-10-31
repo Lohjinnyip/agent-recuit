@@ -4,6 +4,7 @@ import { config, hasAI, hasJobSearch } from '../config.js';
 import { MAX_TO_SCORE, QUERIES, engineAvailable, isHunting, latestRun, startHunt } from '../services/hunt.js';
 import { hasJobspy } from '../services/jobspy.js';
 import { aiRequestsToday, getQuota } from '../services/usage.js';
+import { nextQuotaReset } from '../services/ai.js';
 
 const router = Router();
 
@@ -19,7 +20,7 @@ function usage() {
       perHunt: QUERIES.length,
       huntsLeft: q ? Math.floor(q.remaining / QUERIES.length) : null,
     },
-    ai: { configured: hasAI(), provider: config.ai.label, usedToday: aiRequestsToday(), perHunt: MAX_TO_SCORE },
+    ai: { configured: hasAI(), provider: config.ai.label, usedToday: aiRequestsToday(), perHunt: MAX_TO_SCORE, resetAt: nextQuotaReset().toISOString() },
   };
 }
 

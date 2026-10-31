@@ -6,7 +6,12 @@ import { countAiRequest } from './usage.js';
 // which provider it talks to (Google Gemini by default).
 let client;
 const { ai } = config;
-const MODELS = [ai.model, ...ai.fallbackModels.filter((m) => m !== ai.model)];
+const unique = (models) => [...new Set(models)];
+// "quality" for writing (resumes, letters, advisor); "fast" for scoring.
+const MODEL_CHAINS = {
+  quality: unique([ai.model, ...ai.fallbackModels]),
+  fast: ai.fastModels.length ? unique(ai.fastModels) : unique([ai.model, ...ai.fallbackModels]),
+};
 
 export function httpError(status, message, code) {
   return Object.assign(new Error(message), { status, code });
@@ -14,7 +19,8 @@ export function httpError(status, message, code) {
 
 function getClient() {
   if (!hasAI()) throw httpError(503, `${ai.label} is not configured. Add ${ai.keyName} to server/.env.`, 'NO_AI');
-  client ??= new OpenAI({ apiKey: ai.apiKey, baseURL: ai.baseURL, maxRetries: 1 });
+  // No SDK retries: a retried 429 burns quota for nothing; withFallback switches model instead.
+  client ??= new OpenAI({ apiKey: ai.apiKey, baseURL: ai.baseURL, maxRetries: 0 });
   return client;
 }
 
@@ -22,18 +28,45 @@ function getClient() {
 const extraParams = () => (ai.provider === 'gemini' ? { reasoning_effort: 'low' } : {});
 
 const isOverloaded = (err) => err.status === 503 || /high demand|overloaded|UNAVAILABLE/i.test(err.message || '');
+const isBilling = (err) => /insufficient_quota|credit_balance|billing/i.test(`${err.message || ''} ${JSON.stringify(err.error || '')}`);
+const isRateLimited = (err) => err.status === 429 && !isBilling(err);
 
-/** Run a request against each model in turn, moving on only when a model is overloaded. */
-async function withFallback(request) {
-  let lastError;
-  for (const model of MODELS) {
+// Models that hit their free quota are skipped until the quota could have refilled.
+const exhaustedUntil = new Map(); // model -> epoch ms
+const MINUTE_COOLDOWN_MS = 65_000;
+
+/** Next midnight Pacific time, when Gemini free-tier daily quotas reset. */
+export function nextQuotaReset(now = new Date()) {
+  const tz = ai.quotaResetTimeZone || 'America/Los_Angeles';
+  const offset = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'shortOffset' }).formatToParts(now).find((p) => p.type === 'timeZoneName').value;
+  const hours = Number(offset.replace('GMT', '') || 0);
+  const local = new Date(now.getTime() + hours * 3_600_000);
+  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + 1) - hours * 3_600_000);
+}
+
+/** Run a request against each model in the chain, moving on when one is busy or out of quota. */
+async function withFallback(request, speed = 'quality') {
+  const chain = MODEL_CHAINS[speed] || MODEL_CHAINS.quality;
+  const available = chain.filter((m) => !(exhaustedUntil.get(m) > Date.now()));
+  let lastError = null;
+  for (const model of available.length ? available : chain) {
     countAiRequest();
     try {
       return { result: await request(model), model };
     } catch (err) {
       lastError = err;
-      if (!isOverloaded(err)) break;
-      console.warn(`[ai] ${model} is overloaded, trying the next model`);
+      if (isRateLimited(err)) {
+        // Per-day limits mention "per day" / "PerDay"; otherwise assume a per-minute limit.
+        const daily = /per ?day|PerDay|daily/i.test(`${err.message} ${JSON.stringify(err.error || '')}`);
+        exhaustedUntil.set(model, daily ? nextQuotaReset().getTime() : Date.now() + MINUTE_COOLDOWN_MS);
+        console.warn(`[ai] ${model} hit its ${daily ? 'daily' : 'per-minute'} free limit, trying the next model`);
+        continue;
+      }
+      if (isOverloaded(err)) {
+        console.warn(`[ai] ${model} is overloaded, trying the next model`);
+        continue;
+      }
+      break;
     }
   }
   throw lastError;
@@ -47,7 +80,12 @@ function friendly(err) {
     return httpError(402, `Your ${ai.label} account has no credits or quota left.`, 'NO_CREDITS');
   }
   if (err.status === 429) {
-    return httpError(429, `${ai.label} rate limit reached (free tiers allow a limited number of requests per minute and per day). Wait a minute and try again.`, 'RATE_LIMIT');
+    const reset = nextQuotaReset().toLocaleTimeString('en-MY', { hour: 'numeric', minute: '2-digit' });
+    return httpError(
+      429,
+      `Every free ${ai.label} model has hit its limit. Per-minute limits clear within a minute; daily limits reset at ${reset} (your time).`,
+      'RATE_LIMIT',
+    );
   }
   if (isOverloaded(err)) {
     return httpError(503, `${ai.label} models are busy right now (high demand on Google's side). Try again in a few minutes.`, 'OVERLOADED');
@@ -66,20 +104,22 @@ function parseJson(text) {
   return JSON.parse(cleaned);
 }
 
-/** Ask for JSON that must match `schema` (structured outputs). */
-export async function structured({ name, schema, system, user, temperature = 0.2 }) {
+/** Ask for JSON that must match `schema` (structured outputs). speed: 'fast' for scoring, 'quality' for writing. */
+export async function structured({ name, schema, system, user, temperature = 0.2, speed = 'quality' }) {
   try {
-    const { result: res } = await withFallback((model) =>
-      getClient().chat.completions.create({
-        model,
-        temperature,
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: user },
-        ],
-        response_format: { type: 'json_schema', json_schema: { name, strict: true, schema } },
-        ...extraParams(),
-      }),
+    const { result: res } = await withFallback(
+      (model) =>
+        getClient().chat.completions.create({
+          model,
+          temperature,
+          messages: [
+            { role: 'system', content: system },
+            { role: 'user', content: user },
+          ],
+          response_format: { type: 'json_schema', json_schema: { name, strict: true, schema } },
+          ...extraParams(),
+        }),
+      speed,
     );
     const message = res.choices[0].message;
     if (message.refusal) throw httpError(422, `The model declined: ${message.refusal}`, 'REFUSED');
@@ -110,8 +150,9 @@ export async function* streamChat(messages, { temperature = 0.4 } = {}) {
 /** Smallest possible request, used by Settings to verify the key and model. */
 export async function ping() {
   try {
-    const { model } = await withFallback((m) =>
-      getClient().chat.completions.create({ model: m, messages: [{ role: 'user', content: 'Reply with OK.' }], ...extraParams() }),
+    const { model } = await withFallback(
+      (m) => getClient().chat.completions.create({ model: m, messages: [{ role: 'user', content: 'Reply with OK.' }], ...extraParams() }),
+      'fast',
     );
     return { ok: true, provider: ai.label, model };
   } catch (err) {

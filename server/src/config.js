@@ -4,6 +4,12 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
+const list = (value, fallback) =>
+  (value || fallback)
+    .split(',')
+    .map((m) => m.trim())
+    .filter(Boolean);
+
 // AI providers that speak the OpenAI chat-completions protocol.
 // Gemini is reached through Google's OpenAI-compatible endpoint.
 const AI_PROVIDERS = {
@@ -12,8 +18,13 @@ const AI_PROVIDERS = {
     apiKey: process.env.GEMINI_API_KEY || '',
     keyName: 'GEMINI_API_KEY',
     model: process.env.GEMINI_MODEL || 'gemini-3.6-flash',
-    // Tried in order when the main model is overloaded (HTTP 503 "high demand").
-    fallbackModels: (process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.5-flash,gemini-3.5-flash-lite').split(',').map((m) => m.trim()).filter(Boolean),
+    // Tried in order when a model is overloaded (503) or out of free quota (429).
+    // Free-tier limits are tracked per model, so moving on pools their allowances.
+    fallbackModels: list(process.env.GEMINI_FALLBACK_MODELS, 'gemini-3.5-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite'),
+    // Scoring is simple classification: Lite models first, they're faster and cheaper on quota.
+    fastModels: list(process.env.GEMINI_FAST_MODELS, 'gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.6-flash,gemini-3.5-flash'),
+    // Free tier daily quotas reset at midnight Pacific time.
+    quotaResetTimeZone: 'America/Los_Angeles',
     baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai/',
   },
   openai: {
@@ -22,6 +33,7 @@ const AI_PROVIDERS = {
     keyName: 'OPENAI_API_KEY',
     model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
     fallbackModels: [],
+    fastModels: [],
     baseURL: undefined,
   },
 };

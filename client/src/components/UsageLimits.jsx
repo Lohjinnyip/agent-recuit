@@ -40,7 +40,9 @@ export default function UsageLimits({ usage, engine }) {
       label: `AI scoring (${ai.provider})`,
       active: true,
       value: `${ai.usedToday} request${ai.usedToday === 1 ? '' : 's'} used today`,
-      detail: `Free tier · each hunt scores up to ${ai.perHunt} roles · Google doesn't report the exact daily allowance`,
+      detail: `Free tier, shared across several models · each hunt scores up to ${ai.perHunt} roles · daily limits reset at ${
+        ai.resetAt ? new Date(ai.resetAt).toLocaleTimeString('en-MY', { hour: 'numeric', minute: '2-digit' }) : 'midnight US Pacific'
+      } your time`,
       tone: 'muted',
     });
   }

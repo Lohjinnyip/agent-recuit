@@ -5,8 +5,13 @@ import { categoryFor, matchPrompt } from '../prompts/match.js';
 export const MIN_DESCRIPTION = 80;
 
 /** Score one job against the master profile with the AI and store the analysis. */
+// Very long postings are mostly boilerplate (company history, benefits); the
+// requirements come early, so cap what we send to save free-tier quota.
+const MAX_DESCRIPTION_CHARS = 6000;
+
 export async function scoreJob(job, profile) {
-  const result = await structured(matchPrompt(profile, job));
+  const trimmed = { ...job, description: (job.description || '').slice(0, MAX_DESCRIPTION_CHARS) };
+  const result = await structured({ ...matchPrompt(profile, trimmed), speed: 'fast' });
   const score = Math.max(0, Math.min(100, Math.round(result.score)));
   const analysis = { ...result, score, category: categoryFor(score) };
   db.prepare(`
