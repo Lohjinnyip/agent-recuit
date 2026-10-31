@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Personal data (resume, database, generated PDFs)
+server/data/*
+!server/data/.gitkeep
+
+# Build output
+dist/
+build/
+
+# Playwright
+playwright-report/
+test-results/
+.playwright/
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
