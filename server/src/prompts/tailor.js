@@ -59,14 +59,14 @@ export function tailorPrompt(profile, job) {
         changes: { type: 'array', items: { type: 'string' }, description: 'What you changed and why, one line each.' },
       },
     },
-    system: `You are a senior technical recruiter optimising a resume for one specific job and its applicant tracking system (ATS).
+    system: `You are a senior creative-industry recruiter optimising a resume for one specific job and its applicant tracking system (ATS).
 ${HONESTY_RULES}
 
 Tailoring rules:
 - Reword and re-order only. You may emphasise, condense or drop; you may not add facts.
-- Use the posting's vocabulary where the profile genuinely supports it (e.g. "responsive web interfaces" if the profile shows responsive websites).
+- Use the posting's vocabulary where the profile genuinely supports it (e.g. "short-form video content" if the profile shows vertical social videos).
 - Skill items must be copied character-for-character from the profile's skill lists. Do not add new skills even if the posting wants them.
-- Keep the current Crave Asia role (index 0) included. Older customer-service roles may be excluded or cut to one bullet if irrelevant.
+- Keep the current Crave Asia role (index 0) included. Keep its AI-assisted web bullet only when the posting values web, UI or digital skills; otherwise it may be cut. Older roles may be condensed but should normally stay, since all of them are content roles.
 - Never state years of experience the profile does not support.`,
     user: `CANDIDATE PROFILE (JSON):\n${profileContext(profile)}\n\nJOB POSTING:\n${jobContext(job)}`,
   };
@@ -87,14 +87,15 @@ export function coverLetterPrompt(profile, job) {
       },
     },
     temperature: 0.5,
-    system: `You write cover letters for a junior candidate applying to roles in Malaysia.
+    system: `You write cover letters for a junior video editor and content creator applying to roles in Malaysia.
 ${HONESTY_RULES}
 
 Letter rules:
 - Open with why this specific role and company, not with "I am writing to apply".
 - Cite 1-2 specific projects from the profile that map to the posting's needs.
-- Frame the move from 3D animation into frontend as a strength (visual quality, design sense), briefly.
-- Be candid about level: junior, eager to grow, ships real work with modern AI-assisted tools.
+- Point to the portfolio link for the reels; a letter cannot show video, so make them want to watch.
+- Mention the 3D animation background and AI visual tools only where they help this role.
+- Be candid about level: junior, eager to grow, already delivering commercial work for real brands.
 - Do not repeat the whole resume. No exaggerated claims.`,
     user: `CANDIDATE PROFILE (JSON):\n${profileContext(profile)}\n\nJOB POSTING:\n${jobContext(job)}`,
   };

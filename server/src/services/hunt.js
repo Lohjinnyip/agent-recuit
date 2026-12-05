@@ -9,7 +9,7 @@ import { inBackground } from './background.js';
 // One-click job hunt: search -> screen -> de-duplicate -> save -> score.
 // Uses jobspy when it is available on this machine (better Malaysian results), otherwise JSearch.
 
-export const QUERIES = ['junior frontend developer', 'web developer', 'UI developer'];
+export const QUERIES = ['video editor', 'content creator', 'motion graphics designer'];
 const LOCATION = 'Kuala Lumpur';
 export const MAX_TO_SCORE = 4; // free AI tiers allow only a few requests per minute
 const SCORE_SPACING_MS = 6_000;
@@ -20,14 +20,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /* ---------- Screening rules (what a recruiter would skip for this profile) ---------- */
 
 const SENIOR = /\b(senior|sr\.?|lead|principal|staff|head|manager|architect|director)\b/i;
-// Roles that need skills outside this profile even when the title also says "web" or "frontend".
+// Roles outside this profile even when the title also says "video", "content" or "creative".
 const OFF_TRACK =
-  /\b(back[- ]?end|devops|data (engineer|scientist|analyst)|machine learning|sre|\.net|c#|java(?!script)|golang|android|ios|mobile|react native|flutter|qa|tester|sap|salesforce|dynamics|aem|hris|erp|embedded|network|security engineer|mes)\b/i;
-// Full-stack / PHP roles lean on backend work, unless the title also names a frontend or UI role.
-const BACKEND_LEANING = /\b(full[- ]?stack|php)\b/i;
-const EXPLICIT_FRONTEND = /\b(front[- ]?end|ui|ux)\b/i;
-// The title itself must say this is a frontend, web, UI or design role.
-const ON_TRACK = /\b(front[- ]?end|web|website|ui|ux|react(\.js)?|vue|javascript|creative|designer|wordpress|shopify)\b/i;
+  /\b(developer|engineer|programmer|software|back[- ]?end|devops|data|sales|account executive|telemarket|customer service|admin|clerk|accountant|finance|hr|recruiter|driver|technician|cctv|surveillance|teacher|tutor|writer|copywriter|translator|moderator|game designer|interior|fashion|architect)\b/i;
+// Mostly static design roles: only keep them when the title also names video or motion.
+const STATIC_DESIGN = /\b(graphic designer|ui\/?ux|ux|ui designer|web designer|illustrator)\b/i;
+const EXPLICIT_VIDEO = /\b(video|motion|multimedia|animat\w*)\b/i;
+// The title itself must say this is a video, motion, content or multimedia role.
+const ON_TRACK =
+  /\b(video\w*|editor|editing|motion|animat\w*|content|creator|multimedia|social media|tiktok|reels|youtube|creative|production|post[- ]?production|visual|3d|designer)\b/i;
 const SENIOR_LEVEL = /mid[- ]?senior|director|executive/i;
 
 function minYearsAsked(description = '') {
@@ -39,8 +40,8 @@ function minYearsAsked(description = '') {
 function screen(job) {
   const title = job.title || '';
   if (SENIOR.test(title) || SENIOR_LEVEL.test(job.level || '')) return 'Too senior';
-  if (OFF_TRACK.test(title) || !ON_TRACK.test(title)) return 'Not a frontend / web role';
-  if (BACKEND_LEANING.test(title) && !EXPLICIT_FRONTEND.test(title)) return 'Not a frontend / web role';
+  if (OFF_TRACK.test(title) || !ON_TRACK.test(title)) return 'Not a video / content role';
+  if (STATIC_DESIGN.test(title) && !EXPLICIT_VIDEO.test(title)) return 'Not a video / content role';
   const years = minYearsAsked(job.description);
   if (years != null && years >= 3) return '3+ years required';
   if ((job.description || '').trim().length < MIN_DESCRIPTION) return 'No description';
@@ -76,7 +77,7 @@ export async function startHunt({ trigger = 'manual' } = {}) {
   const latest = await latestRun();
   if (isRunning(latest)) return { run: latest, alreadyRunning: true };
   const engine = engineAvailable();
-  if (!engine) throw Object.assign(new Error('No job source is available. Add RAPIDAPI_KEY or install jobspy.'), { status: 503, code: 'NO_SOURCE' });
+  if (!engine) throw Object.assign(new Error('No job source is available. Add OPENWEBNINJA_API_KEY (or RAPIDAPI_KEY) or install jobspy.'), { status: 503, code: 'NO_SOURCE' });
 
   const [run] = await sql`INSERT INTO hunt_runs (engine, trigger, status, stage) VALUES (${engine.engine}, ${trigger}, 'running', 'Starting') RETURNING *`;
   const done = hunt(run.id, engine.engine).catch((err) =>

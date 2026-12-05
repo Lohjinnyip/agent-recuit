@@ -4,10 +4,11 @@
 const month = (v) => (/^\d{4}-\d{2}$/.test(v) ? new Date(`${v}-01`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : v);
 
 const SKILL_LABELS = {
-  aiAssistedDevelopment: 'AI-assisted development',
-  builtWith: 'Built with',
-  designAnd3D: 'Design & 3D',
-  tools: 'Tools',
+  videoAndMotion: 'Video & motion',
+  aiTools: 'AI visual tools',
+  designAnd3D: 'Design, photo & 3D',
+  webAndVibeCoding: 'AI-assisted web',
+  tools: 'Software',
 };
 
 export default function ResumeDocument({ profile: p }) {

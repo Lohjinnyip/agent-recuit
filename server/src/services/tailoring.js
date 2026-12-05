@@ -6,6 +6,9 @@ const norm = (s) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 // Technologies a model might be tempted to slip in. If one appears in tailored text but
 // nowhere in the master profile, it is flagged for the user to review.
 const TECH_TERMS = [
+  'DaVinci Resolve', 'Final Cut Pro', 'Final Cut', 'Avid', 'Media Composer', 'Cinema 4D', 'Maya', '3ds Max', 'Houdini', 'Unreal Engine', 'Unity',
+  'Illustrator', 'InDesign', 'Lightroom', 'Audition', 'Pro Tools', 'Logic Pro', 'Runway', 'Midjourney', 'Sora', 'Kling', 'Pika', 'Stable Diffusion',
+  'Drone', 'Gimbal', 'Cinematography', 'Videography', 'Live streaming', 'OBS', 'Meta Ads', 'Google Ads', 'TikTok Ads',
   'Angular', 'Vue', 'Svelte', 'Next.js', 'Nuxt', 'Remix', 'Redux', 'Zustand', 'GraphQL', 'Apollo', 'jQuery', 'Bootstrap', 'Sass', 'SCSS', 'Less',
   'Webpack', 'Jest', 'Cypress', 'Storybook', 'React Native', 'Flutter', 'Kotlin', 'Swift', 'Java', 'C#', '.NET', 'PHP', 'Laravel', 'Ruby', 'Rails',
   'Django', 'Flask', 'Go', 'Rust', 'AWS', 'Azure', 'GCP', 'Firebase', 'MongoDB', 'MySQL', 'PostgreSQL', 'Redis', 'Kubernetes', 'Jenkins', 'CI/CD',

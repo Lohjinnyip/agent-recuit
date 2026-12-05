@@ -5,6 +5,14 @@ import { recordRapidApiQuota } from './usage.js';
 // scrape job boards directly. Uses the v2 endpoint (/search-v2); the original /search was retired.
 // For Malaysia many results are reposts on aggregator sites, so we prefer an original apply link.
 const HOST = 'jsearch.p.rapidapi.com';
+
+// Same JSearch API, two ways in: directly from OpenWeb Ninja (preferred when its key is set) or via RapidAPI.
+function endpoint(params) {
+  if (config.openWebNinjaKey) {
+    return { url: `https://api.openwebninja.com/jsearch/search?${params}`, headers: { 'x-api-key': config.openWebNinjaKey }, name: 'OpenWeb Ninja' };
+  }
+  return { url: `https://${HOST}/search-v2?${params}`, headers: { 'x-rapidapi-key': config.rapidApiKey, 'x-rapidapi-host': HOST }, name: 'RapidAPI' };
+}
 const CACHE_MS = 30 * 60 * 1000; // free plan is 200 requests/month; reuse identical searches
 const cache = new Map();
 
@@ -87,19 +95,19 @@ export async function searchJobs({ query, location: where, mode, experience: lev
     date_posted: datePosted || 'all',
   });
 
-  const url = `https://${HOST}/search-v2?${params}`;
+  const { url, headers, name } = endpoint(params);
   let jobs = cache.get(url)?.at > Date.now() - CACHE_MS ? cache.get(url).jobs : null;
 
   if (!jobs) {
     const res = await fetch(url, {
-      headers: { 'x-rapidapi-key': config.rapidApiKey, 'x-rapidapi-host': HOST },
+      headers,
       signal: AbortSignal.timeout(30000),
     });
     recordRapidApiQuota('jsearch', res.headers).catch(() => {});
     if (!res.ok) {
       const detail =
-        res.status === 429 ? 'Monthly JSearch quota reached (free plan: 200 searches/month).'
-        : res.status === 403 || res.status === 401 ? 'RAPIDAPI_KEY was rejected or is not subscribed to JSearch.'
+        res.status === 429 ? `Monthly JSearch quota reached on ${name}.`
+        : res.status === 403 || res.status === 401 ? `The ${name} key was rejected or is not subscribed to JSearch.`
         : `JSearch returned ${res.status}.`;
       throw Object.assign(new Error(detail), { status: 502 });
     }

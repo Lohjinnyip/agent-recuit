@@ -3,7 +3,7 @@ import '../config.js'; // loads server/.env
 
 // Supabase Postgres through the *session* pooler (port 5432). The transaction pooler (6543)
 // stalls when postgres.js pipelines several queries on one connection, which it does whenever
-// a request runs queries in parallel. The schema lives in Supabase migrations.
+// a request runs queries in parallel. The schema is in server/schema.sql.
 if (!process.env.DATABASE_URL) {
   throw new Error('DATABASE_URL is missing. Add your Supabase pooler connection string to server/.env.');
 }

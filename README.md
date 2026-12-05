@@ -1,8 +1,10 @@
-# Recruiter Agent
+# Recruiter Agent: Loh Jinn Yip
+
+An AI job-hunting assistant set up for **Loh Jinn Yip** (Video Editor · Content Creator · AI Visual Creator, Kuala Lumpur). It hunts for junior video editor, content creator and motion graphics roles in KL / Selangor. Portfolio: https://lohjinnyip.github.io/Loh-Jinn-Yip-Portfolio/
 
 An AI job-hunting assistant. It finds jobs, scores how well each one matches your profile, tailors your resume and cover letter, and tracks your applications. **Nothing is submitted without your approval.**
 
-**Live:** https://jobs.dansonhar.com (backup: https://agent-ashen-mu.vercel.app), with a sign-in page
+**Live:** not deployed yet. Deploy it to your own Vercel project (see below).
 
 ## How it fits together
 
@@ -56,7 +58,38 @@ An AI job-hunting assistant. It finds jobs, scores how well each one matches you
 ### Vercel (hosting)
 - `vercel.json` sets the build, the Singapore region, the 300s function limit, SPA routing and the daily Cron job (`0 1 * * *` UTC = 9am MYT).
 - The Cron job calls `/api/cron/daily-hunt` with `Authorization: Bearer <CRON_SECRET>`. Without that header it gets a 401.
-- **Note:** automatic deploys from `git push` are currently blocked by Vercel's team check, which doesn't recognise the commit author. After pushing, open the Vercel dashboard → Deployments → **Redeploy**.
+
+## Set up your own accounts (first time)
+
+You need four free accounts. Do them in this order; each step gives you a value for `server/.env`.
+
+**1. Supabase (database)**
+1. Sign up at https://supabase.com → **New project**. Region: **Southeast Asia (Singapore)**. Save the database password somewhere safe.
+2. Open **SQL Editor** → New query → paste all of [server/schema.sql](server/schema.sql) → **Run**. This creates the 11 tables.
+3. Click **Connect** (top bar) → **Session pooler** → copy the URI. Replace `[YOUR-PASSWORD]` with your database password (if it contains `@`, write it as `%40`). This is `DATABASE_URL`.
+
+**2. Google Gemini (AI)**
+1. Go to https://aistudio.google.com → **Get API key** → **Create API key**. This is `GEMINI_API_KEY`.
+
+**3. OpenWeb Ninja JSearch (job search)**
+1. Sign up at https://app.openwebninja.com → find **JSearch** → **Subscribe** to the free plan.
+2. Copy your API key (starts with `ak_`). This is `OPENWEBNINJA_API_KEY`. (RapidAPI's JSearch with `RAPIDAPI_KEY` also still works.)
+
+**4. Fill in `server/.env` and load your data (on your Mac)**
+```bash
+npm install
+cp server/.env.example server/.env          # paste DATABASE_URL, GEMINI_API_KEY, OPENWEBNINJA_API_KEY
+npm run set-password -w server -- <username> <password>   # writes AUTH_USERNAME + AUTH_PASSWORD_HASH
+npm run set-pin -w server -- <pin>                         # optional: PIN for the Login details page
+npm run push-profile -w server                             # uploads server/data/profile.json
+npm run dev                                                # open http://localhost:5173
+```
+Add a long random `CRON_SECRET` too (e.g. from `openssl rand -hex 32`).
+
+**5. Vercel (hosting)**
+1. Sign up at https://vercel.com with your GitHub account → **Add New → Project** → import `Lohjinnyip/agent-recuit`. Leave the build settings as they are (`vercel.json` sets them).
+2. Before the first deploy, open **Environment Variables** and add every value from `server/.env`: `DATABASE_URL`, `GEMINI_API_KEY`, `OPENWEBNINJA_API_KEY`, `AUTH_USERNAME`, `AUTH_PASSWORD_HASH`, `CRON_SECRET`, `APP_TIME_ZONE`, and `VAULT_PIN_HASH` if you set a PIN.
+3. **Deploy**. Your site is at `https://<project-name>.vercel.app`. Every `git push` to `main` redeploys it. If you change a variable later, redeploy for it to take effect.
 
 ## Environment variables
 
@@ -66,7 +99,8 @@ Secrets **never** go in git. Locally they live in `server/.env` (gitignored); co
 |---|---|---|
 | `DATABASE_URL` | Supabase session pooler URL | 🔒 yes |
 | `GEMINI_API_KEY` | AI features | 🔒 yes |
-| `RAPIDAPI_KEY` | JSearch job search | 🔒 yes |
+| `OPENWEBNINJA_API_KEY` | JSearch job search (OpenWeb Ninja) | 🔒 yes |
+| `RAPIDAPI_KEY` | JSearch via RapidAPI, if not using OpenWeb Ninja | 🔒 yes |
 | `AUTH_USERNAME` | Sign-in username | no |
 | `AUTH_PASSWORD_HASH` | Sign-in password (scrypt hash, not the password) | 🔒 yes |
 | `CRON_SECRET` | Protects the daily-hunt endpoint (Vercel only) | 🔒 yes |

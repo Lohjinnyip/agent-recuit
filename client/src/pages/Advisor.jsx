@@ -13,10 +13,10 @@ import { aiErrorToast } from '../lib/aiErrors.js';
 const SUGGESTIONS = [
   ['Prioritise', 'Which of my tracked roles should I apply to first, and why?'],
   ['Reality check', 'Be honest: what are the main reasons a recruiter would reject my applications right now?'],
-  ['Interview prep', 'Run a mock interview for a junior frontend role. Ask me one question at a time about my own projects.'],
-  ['Skill gaps', 'What should I learn in the next 6 weeks to pass a junior React technical test? Give me a weekly plan.'],
-  ['Recruiter reply', 'A recruiter asked my expected salary for a junior frontend role in KL. Help me reply.'],
-  ['Positioning', 'How should I explain my move from 3D animation into frontend development in an interview?'],
+  ['Interview prep', 'Run a mock interview for a junior video editor role. Ask me one question at a time about my own projects.'],
+  ['Skill gaps', 'What should I learn in the next 6 weeks to pass a video editing test and strengthen my showreel? Give me a weekly plan.'],
+  ['Recruiter reply', 'A recruiter asked my expected salary for a junior video editor role in KL. Help me reply.'],
+  ['Positioning', 'How should I pitch my mix of video editing, AI visuals and AI-assisted web work in an interview?'],
 ];
 
 const MD = {

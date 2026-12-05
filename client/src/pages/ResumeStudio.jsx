@@ -8,7 +8,7 @@ import { useToast } from '../components/Toast.jsx';
 import { api } from '../api/client.js';
 import { formatDate, timeAgo } from '../lib/format.js';
 
-const CORE_KEYWORDS = ['React', 'JavaScript', 'HTML', 'CSS'];
+const CORE_KEYWORDS = ['Video Editing', 'Premiere Pro', 'After Effects', 'Motion Graphics'];
 
 // Deterministic checks on the master profile: formatting/readiness, not a job-specific match.
 function atsChecks(p) {
@@ -20,10 +20,10 @@ function atsChecks(p) {
     { pass: true, label: 'Single-column, text-based layout', detail: 'No tables, columns or graphics for parsers to trip on.' },
     { pass: !!(p.email && p.phone), label: 'Email and phone present' },
     { pass: !!p.location, label: 'Location included', detail: 'Malaysian recruiters filter by city.' },
-    { pass: !!(p.links?.portfolio || p.links?.github), label: 'Portfolio or GitHub linked' },
+    { pass: !!(p.links?.portfolio || p.links?.github), label: 'Portfolio / showreel linked' },
     { pass: words >= 30 && words <= 80, label: 'Summary is 30–80 words', detail: `Currently ${words} words.` },
-    { pass: missing.length === 0, label: 'Core frontend keywords listed', detail: missing.length ? `Missing: ${missing.join(', ')}` : CORE_KEYWORDS.join(', ') },
-    { pass: liveProjects >= 3, label: 'At least 3 live projects', detail: `${liveProjects} with live links.` },
+    { pass: missing.length === 0, label: 'Core video keywords listed', detail: missing.length ? `Missing: ${missing.join(', ')}` : CORE_KEYWORDS.join(', ') },
+    { pass: liveProjects >= 3, label: 'At least 3 portfolio pieces linked', detail: `${liveProjects} with links.` },
     { pass: p.experience.every((e) => e.start && e.end), label: 'Every role is dated' },
     { pass: p.education.length > 0, label: 'Education listed' },
   ];

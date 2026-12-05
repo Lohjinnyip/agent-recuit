@@ -50,8 +50,10 @@ export const config = {
     baseURL: process.env.AI_BASE_URL || AI_PROVIDERS[provider].baseURL,
   },
   rapidApiKey: process.env.RAPIDAPI_KEY || '',
+  // JSearch straight from its maker, OpenWeb Ninja (app.openwebninja.com). Used instead of RapidAPI when set.
+  openWebNinjaKey: process.env.OPENWEBNINJA_API_KEY || '',
   dataDir: path.resolve(here, '..', 'data'),
 };
 
 export const hasAI = () => config.ai.apiKey.trim().length > 0;
-export const hasJobSearch = () => config.rapidApiKey.length > 0;
+export const hasJobSearch = () => config.openWebNinjaKey.length > 0 || config.rapidApiKey.length > 0;

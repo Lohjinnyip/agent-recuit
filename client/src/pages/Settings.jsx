@@ -42,8 +42,8 @@ export default function Settings() {
         {test.message && (
           <div className={cx('px-4 py-3 text-xs leading-relaxed', test.state === 'ok' ? 'text-success' : 'text-[#e48b85]')}>{test.message}</div>
         )}
-        <Item label="Job discovery (JSearch)" hint="Live listings from Google for Jobs via RapidAPI.">
-          {h ? <Status ok={h.jobSearch === 'configured'} text={h.jobSearch === 'configured' ? 'Connected' : 'Add RAPIDAPI_KEY'} /> : <Skeleton className="h-4 w-32" />}
+        <Item label="Job discovery (JSearch)" hint="Live listings from Google for Jobs via OpenWeb Ninja (or RapidAPI).">
+          {h ? <Status ok={h.jobSearch === 'configured'} text={h.jobSearch === 'configured' ? 'Connected' : 'Add OPENWEBNINJA_API_KEY'} /> : <Skeleton className="h-4 w-32" />}
         </Item>
       </Section>
 

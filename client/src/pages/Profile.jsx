@@ -6,10 +6,11 @@ import { useApi } from '../hooks/useApi.js';
 import { initials, timeAgo } from '../lib/format.js';
 
 const SKILL_GROUPS = {
-  aiAssistedDevelopment: 'AI-assisted development',
-  builtWith: 'Built with',
-  designAnd3D: 'Design & 3D',
-  tools: 'Tools',
+  videoAndMotion: 'Video & motion',
+  aiTools: 'AI visual tools',
+  designAnd3D: 'Design, photo & 3D',
+  webAndVibeCoding: 'AI-assisted web',
+  tools: 'Software',
 };
 const ROLE_TIERS = { primary: 'Primary', secondary: 'Secondary', lowPriorityForNow: 'Not yet' };
 

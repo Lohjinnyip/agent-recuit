@@ -13,7 +13,7 @@ router.get('/', async (_req, res) => {
     profilePath: 'Supabase · profile table (edit server/data/profile.json, then npm run push-profile -w server)',
     jobs,
     ai: { provider: config.ai.label, configured: hasAI(), keyName: config.ai.keyName, model: config.ai.model },
-    jobSearch: hasJobSearch() ? 'configured' : 'missing RAPIDAPI_KEY',
+    jobSearch: hasJobSearch() ? 'configured' : 'missing OPENWEBNINJA_API_KEY (or RAPIDAPI_KEY)',
   });
 });
 

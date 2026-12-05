@@ -49,7 +49,7 @@ export default function MatchAnalysis({ job, onAnalysed }) {
         <div className="flex flex-col items-start gap-3 p-4">
           <p className="max-w-lg text-[14px] leading-relaxed text-fg-3">
             {hasDescription
-              ? 'The AI reads this posting like a hiring manager: which requirements you meet, where you fall short, whether to expect a live coding test, and whether to apply.'
+              ? 'The AI reads this posting like a hiring manager: which requirements you meet, where you fall short, whether to expect an editing test, and whether to apply.'
               : 'Paste the full job description into this role first. The analysis is only as good as the posting it reads.'}
           </p>
           <Button variant="primary" size="sm" icon={Sparkles} loading={loading} disabled={!hasDescription} onClick={analyse}>
@@ -88,7 +88,7 @@ export default function MatchAnalysis({ job, onAnalysed }) {
           </span>
         </Fact>
         <Fact label="Level fit">{m.seniority_fit}</Fact>
-        <Fact label="Live-coding risk">
+        <Fact label="Practical-test risk">
           <span className={cx('capitalize', RISK_TONE[m.live_coding_risk?.level])}>{m.live_coding_risk?.level}</span>
         </Fact>
       </div>

@@ -77,7 +77,7 @@ export default function HuntPanel() {
           <div>
             <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-fg">Auto hunt</h2>
             <p className="mt-1 max-w-lg text-[14px] leading-relaxed text-fg-3">
-              Searches for junior frontend, web and UI roles in KL / Selangor, skips anything too senior, off-track or already tracked, then
+              Searches for junior video editor, content creator and motion roles in KL / Selangor, skips anything too senior, off-track or already tracked, then
               scores the best few with AI and adds them to Applications.
             </p>
             {state?.source && (

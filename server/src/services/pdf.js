@@ -9,10 +9,11 @@ const MUTED = '#555555';
 const RULE = '#cccccc';
 
 const SKILL_LABELS = {
-  aiAssistedDevelopment: 'AI-assisted development',
-  builtWith: 'Built with',
-  designAnd3D: 'Design & 3D',
-  tools: 'Tools',
+  videoAndMotion: 'Video & motion',
+  aiTools: 'AI visual tools',
+  designAnd3D: 'Design, photo & 3D',
+  webAndVibeCoding: 'AI-assisted web',
+  tools: 'Software',
 };
 
 const month = (v) =>

@@ -282,7 +282,7 @@ function SetupNotice() {
           </>,
           <>
             Copy your API key into <code className="rounded bg-raised px-1.5 py-0.5 font-mono text-xs text-fg">server/.env</code> as{' '}
-            <code className="rounded bg-raised px-1.5 py-0.5 font-mono text-xs text-fg">RAPIDAPI_KEY=…</code>
+            <code className="rounded bg-raised px-1.5 py-0.5 font-mono text-xs text-fg">OPENWEBNINJA_API_KEY=…</code>
           </>,
           <>
             Restart the app with <code className="rounded bg-raised px-1.5 py-0.5 font-mono text-xs text-fg">npm run dev</code>.

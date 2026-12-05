@@ -51,7 +51,7 @@ async function signals(totals) {
   if (noDescription)
     list.push({ tone: 'neutral', title: `${noDescription} job${noDescription > 1 ? 's' : ''} without a description`, detail: 'Paste the full posting so the AI can score the match.', href: '/jobs' });
   if (totals.scored >= 3 && totals.averageMatch < 60)
-    list.push({ tone: 'neutral', title: `Average match is ${totals.averageMatch}%`, detail: 'Your tracked roles lean above your current level. Mix in agency and creative-tech roles.', href: '/profile' });
+    list.push({ tone: 'neutral', title: `Average match is ${totals.averageMatch}%`, detail: 'Your tracked roles lean above your current level. Mix in junior editor, content creator and in-house marketing roles.', href: '/profile' });
   return list;
 }
 

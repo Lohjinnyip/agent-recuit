@@ -51,7 +51,7 @@ export default function AddJobModal({ onClose, onCreated }) {
             <Input required value={form.company} onChange={set('company')} />
           </Field>
           <Field label="Position">
-            <Input required placeholder="Junior Frontend Developer" value={form.title} onChange={set('title')} />
+            <Input required placeholder="Video Editor" value={form.title} onChange={set('title')} />
           </Field>
           <Field label="Location">
             <Input placeholder="Kuala Lumpur" value={form.location} onChange={set('location')} />
